@@ -1,0 +1,20 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/atkinson-hyperlegible-next'
+import '@fontsource-variable/noto-sans-devanagari'
+import '@fontsource-variable/noto-sans-tamil'
+import '@fontsource-variable/fraunces'
+import digitsUrl from '@fontsource-variable/noto-sans-devanagari/files/noto-sans-devanagari-latin-wght-normal.woff2?url'
+import './styles/tokens.css'
+import './styles/base.css'
+import App from './App'
+
+// Atkinson Hyperlegible draws 0 with a slash, which reads as "ø" in doses like "500". Take only the digits from
+// Noto Sans instead; the family name comes first in --font-ui.
+document.fonts.add(new FontFace('APNE Digits', `url(${digitsUrl})`, { unicodeRange: 'U+0030-0039', weight: '100 900' }))
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)

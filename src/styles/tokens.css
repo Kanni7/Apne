@@ -1,0 +1,53 @@
+/* APNE design tokens.
+   Warm, paper-like and calm: marigold for Aashna and anything she offers, terracotta for family,
+   leaf green for "done / okay", a true red reserved for emergencies only. */
+:root {
+  /* surfaces */
+  --paper: #fbf6ee;
+  --paper-2: #f3e9da;
+  --card: #fffdf9;
+  --line: #eadfce;
+  --line-2: #dccdb8;
+
+  /* ink */
+  --ink: #2b211b;
+  --ink-2: #5b4a3f;
+  --ink-3: #85725f;
+  --on-color: #fffaf2;
+
+  /* accents */
+  --marigold: #ef9f2e;
+  --marigold-deep: #c9761a;
+  --marigold-soft: #fde9c8;
+  --terracotta: #c4563a;
+  --terracotta-soft: #f8ddd3;
+  --leaf: #2e7a55;
+  --leaf-soft: #dbeee2;
+  --sky: #2f6797;
+  --sky-soft: #dde9f4;
+  --plum: #7b4a83;
+  --plum-soft: #eee0ef;
+  --amber: #a8650c;
+  --amber-soft: #fbeccc;
+  --alert: #c22d22;
+  --alert-deep: #9c1f17;
+  --alert-soft: #fbdcd6;
+
+  /* type */
+  --font-ui: 'APNE Digits', 'Atkinson Hyperlegible Next Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Tamil Variable', system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Tamil Variable', Georgia, serif;
+
+  /* shape */
+  --r-s: 14px;
+  --r-m: 22px;
+  --r-l: 30px;
+  --r-pill: 999px;
+  --shadow-1: 0 1px 2px rgba(74, 48, 24, 0.06), 0 4px 14px rgba(74, 48, 24, 0.06);
+  --shadow-2: 0 2px 4px rgba(74, 48, 24, 0.06), 0 12px 32px rgba(74, 48, 24, 0.12);
+  --shadow-press: 0 1px 2px rgba(74, 48, 24, 0.1);
+
+  /* motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms;
+  --t-med: 280ms;
+}

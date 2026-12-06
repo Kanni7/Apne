@@ -1,0 +1,151 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useT } from '../i18n'
+import { useNow, useScreenAwake, useVisible } from '../shared/hooks'
+import { openAlert } from '../state/selectors'
+import { useAppState } from '../state/store'
+import type { Contact } from '../state/types'
+import { audioContext } from '../voice/audio'
+import { unlockPhoneVoice } from '../voice/phoneTts'
+import { learnNames } from '../voice/sayEnglish'
+import { useConversation } from '../voice/useConversation'
+import { listenForName, type WakeListener } from '../voice/wake'
+import { useWake } from '../voice/wakeStore'
+import { Home } from './Home'
+import { AlertActive, CallingOverlay, FallCheckOverlay, SosCountdown } from './overlays'
+import { DoctorScreen, FamilyScreen, GamesScreen, MedicinesScreen, SettingsScreen } from './screens'
+import './elder.css'
+
+export type ElderRoute = 'home' | 'medicines' | 'family' | 'doctor' | 'games' | 'settings'
+
+/** Hands-free on Home: off, listening for "Hi Aashna", or waiting for a first touch (browsers allow sound only after
+    one), or the microphone is not allowed. */
+export type HandsFree = 'off' | 'listening' | 'touch' | 'blocked'
+
+/** The parent's phone: one calm home screen with Aashna, four big doors, and Help always in reach. */
+export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }) {
+  const state = useAppState()
+  const lang = state.settings.elderLang
+  const t = useT(lang)
+  const now = useNow(15_000)
+  const [route, setRoute] = useState<ElderRoute>('home')
+  const [sosAt, setSosAt] = useState<number | null>(null)
+  const [calling, setCalling] = useState<Contact | null>(null)
+  const alert = openAlert(state.alerts)
+  const back = () => setRoute('home')
+  const props = { state, t, lang, back }
+
+  // Free plan in Hindi or Tamil: learn how the phone voice should say her medicines' names before Aashna needs them.
+  const names = [...state.medicines.map((m) => m.name), ...state.consultations.flatMap((c) => c.summary.medicines.map((m) => m.name))].join('|')
+  const premium = state.settings.premium
+  useEffect(() => {
+    if (!premium) learnNames(names.split('|'), lang)
+  }, [names, lang, premium])
+
+  const call = (c: Contact) => {
+    if (c.demo) setCalling(c)
+    else window.location.href = `tel:${c.phone}`
+  }
+
+  const convo = useConversation({
+    onSos: () => setSosAt((at) => at ?? Date.now()),
+    onOpen: setRoute,
+    onCall: (id) => {
+      const c = state.contacts.find((x) => x.id === id)
+      if (c) call(c)
+    },
+  })
+  // Aashna stops talking when she leaves Home, when a call starts, or when the wristband asks about a fall.
+  const { cancel } = convo
+  const interrupted = route !== 'home' || calling !== null || state.fallCheck !== null || alert !== undefined
+  useEffect(() => {
+    if (interrupted) cancel()
+  }, [interrupted]) // cancel only touches refs and state setters, so the latest one is always fine
+
+  // Hands-free: listen for "Hi Aashna" while the app is on screen and Aashna is free. Not in Settings, where her
+  // voice samples are recorded, and not during a call or an alarm.
+  const wake = useWake()
+  const visible = useVisible()
+  const handsFree = wake.on && wake.model !== null
+  const [touched, setTouched] = useState(() => navigator.userActivation?.hasBeenActive ?? true)
+  const [micBlocked, setMicBlocked] = useState(false)
+  const canListen = handsFree && visible && route !== 'settings' && !calling && sosAt === null && !state.fallCheck && !alert && convo.talk.phase === 'idle'
+  useScreenAwake(handsFree && visible)
+  const answer = useRef(convo.answer)
+  useEffect(() => {
+    answer.current = convo.answer
+  })
+  useEffect(() => {
+    if (touched) return
+    // The first touch anywhere unlocks sound, so Aashna can answer a call she did not get by touch.
+    const first = () => {
+      audioContext()
+      unlockPhoneVoice()
+      setTouched(true)
+    }
+    window.addEventListener('pointerdown', first, { capture: true, once: true })
+    return () => window.removeEventListener('pointerdown', first, { capture: true })
+  }, [touched])
+  const { level } = convo
+  useEffect(() => {
+    if (!canListen || !wake.model) return
+    let listener: WakeListener | null = null
+    let gone = false
+    listenForName(wake.model, {
+      onCall: (call) => {
+        setRoute('home')
+        answer.current(call)
+      },
+      onLevel: (l) => (level.current = l),
+    }).then(
+      (l) => {
+        setMicBlocked(false)
+        if (gone) l.stop()
+        else listener = l
+      },
+      (e) => {
+        console.warn('[aashna] cannot listen for her name:', (e as Error).message)
+        setMicBlocked(true)
+      },
+    )
+    return () => {
+      gone = true
+      listener?.stop()
+    }
+  }, [canListen, wake.model, level])
+  const handsFreeState: HandsFree = !handsFree ? 'off' : micBlocked ? 'blocked' : touched ? 'listening' : 'touch'
+
+  let screen
+  switch (route) {
+    case 'medicines':
+      screen = <MedicinesScreen {...props} now={now} />
+      break
+    case 'family':
+      screen = <FamilyScreen {...props} onCall={call} />
+      break
+    case 'doctor':
+      screen = <DoctorScreen {...props} />
+      break
+    case 'games':
+      screen = <GamesScreen {...props} />
+      break
+    case 'settings':
+      screen = <SettingsScreen {...props} onSwitchToFamily={onSwitchToFamily} />
+      break
+    default:
+      screen = (
+        <Home state={state} t={t} lang={lang} now={now} go={setRoute} onSos={() => setSosAt(Date.now())} talk={convo.talk} level={convo.level} onTalk={convo.press} handsFree={handsFreeState} />
+      )
+  }
+
+  return (
+    <div className="app-root elder" lang={lang} style={{ '--s': state.settings.textScale } as CSSProperties}>
+      <div key={route} className="route">
+        {screen}
+      </div>
+      {calling && <CallingOverlay contact={calling} t={t} lang={lang} onEnd={() => setCalling(null)} />}
+      {sosAt !== null && !alert && <SosCountdown startedAt={sosAt} t={t} onClose={() => setSosAt(null)} />}
+      {state.fallCheck && !alert && <FallCheckOverlay key={state.fallCheck.id} check={state.fallCheck} state={state} t={t} lang={lang} />}
+      {alert && <AlertActive alert={alert} t={t} />}
+    </div>
+  )
+}

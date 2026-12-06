@@ -1,0 +1,147 @@
+# APNE
+
+A voice companion for parents in India who live alone, and peace of mind for their children who live in another city.
+
+- **Parent's app:** Aashna, an animated companion who speaks Hindi, Tamil and English, plus four big buttons (Medicines, Call family, Doctor visit, Games) and a Help button that is always on screen.
+- **Family app:** one sentence that answers "is Amma okay?", followed by medicines, the wristband, doctor-visit summaries and alerts.
+
+It is a website that behaves like a phone app. On a laptop it opens the **demo stage**: both phones side by side, live, with a panel that stands in for the wristband. On a phone it opens one app full screen.
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env.local   # then paste your SARVAM_API_KEY and GROQ_API_KEY into .env.local
+npm run dev        # http://localhost:5173, with the /api voice functions (the "Network" address opens it on a phone)
+npm test           # unit tests: dose logic, time words, translations, voice actions, emergency words
+npm run build      # production build into dist/
+npm run check:keys # one real call to Sarvam and Groq, to check the keys
+npm run voices     # every candidate voice for Aashna, in hi/ta/en: open scripts/out/voices/index.html
+```
+
+**Microphone on a phone during development.** Browsers only give the microphone to `https` pages and `localhost`, so
+`http://192.168.x.x:5173` on a phone shows Aashna's "open the secure link" message. Either use the Vercel link (https),
+or in Chrome on the phone open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add the Network address,
+and relaunch Chrome.
+
+URL options:
+
+| URL | Shows |
+|---|---|
+| `/` on a laptop | Demo stage: both phones + wristband panel |
+| `/` on a phone | "Who uses this phone?" once, then that app full screen |
+| `/?view=elder` | Only the parent's app (framed on a laptop) |
+| `/?view=family` | Only the family app (framed on a laptop) |
+| `?plan=free` or `?plan=premium` | Opens in that version; combine with the others, e.g. `/?view=elder&plan=premium` |
+
+**Free or Premium**: the **Version** switch on the stage panel, or the family app → Settings → Plan.
+
+**Reset demo** (stage panel, or family app → Settings) restores the sample family.
+
+## Deploy (Vercel)
+
+1. Push this folder to GitHub, then in Vercel choose **Add New → Project** and import it. Vercel detects Vite: build `npm run build`, output `dist`.
+2. Add `SARVAM_API_KEY` and `GROQ_API_KEY` under **Settings → Environment Variables**, then redeploy. They are read only by the server functions in `/api` (`stt`, `chat`, `tts`, `spell`) and never reach the browser.
+
+Or from this folder: `npx vercel` (preview) and `npx vercel --prod`.
+
+## What is real and what is simulated
+
+| Feature | Status |
+|---|---|
+| Parent app in Hindi, Tamil and English | Real |
+| Medicine schedule, "I took it", family sees it at once | Real (both phones in one browser; across devices in phase 4) |
+| Help button: 5-second cancel, then the family is alerted and can respond | Real (same as above) |
+| Fall check: Aashna asks "are you okay?", 30 s, then the family is alerted | Real flow, **simulated fall** |
+| Sharing controls: the parent decides what the family sees | Real |
+| Doctor-visit summary and transcript | **Sample data** (live recording arrives in phase 3) |
+| Wristband: heart rate, steps, battery, falls | **Simulated** (`src/wearable/simulator.ts`) |
+| Talking to Aashna: tap, speak, she answers aloud with captions | Real (services below) |
+| Free (default): Chrome's own speech recognition (live captions) + the phone's own voice; Groq Whisper listens when the browser cannot | Real, costs nothing |
+| Premium: always Sarvam, for listening and for Aashna's voice (Roopa, Ishita or Ritu) | Real, paid per use |
+| Hands-free: say "Hi Aashna" instead of tapping her (see below) | Real, works on the phone itself |
+| Asking Aashna to act: call someone, open a screen, "I took my tablet", change language, "doctor mode on" | Real (doctor mode opens the Doctor visit screen until phase 3) |
+| Emergency words ("बचाओ", "chest pain", "நெஞ்சு வலி", …) start Help at once, without waiting for the AI | Real |
+| Phone calls | **Demo screen**, no real call (sample numbers are fake) |
+
+## Hands-free: "Hi Aashna"
+
+Parent's phone → Settings → **Call me by name** → she says "Hi Aashna" three times. From then on, while the app is
+open, she can say "Hi Aashna, call Priya" (or "Hi Aashna", wait for the chime, then speak) without touching the phone.
+On the laptop stage it can be switched on and off in the panel.
+
+- **On the phone, free, private.** Listening for her name happens on the phone (`src/voice/wakeword.ts`: sound
+  fingerprints compared with her three samples by dynamic time warping). Nothing is sent anywhere until she calls.
+  After a call, her words go to Groq Whisper (Free) or Sarvam (Premium), as a tapped turn would, and Aashna answers
+  only if her name is in what was heard, so a TV that happens to sound like her call does nothing.
+- **Tested** (offline, on recorded calls; numbers in the code): every call heard in a quiet room, a noisy one, spoken
+  softer or louder than when taught; no false wake from look-alikes ("Hi Asha", "Hi Anna", "Hi Aarna") or four
+  minutes of news reading. In Chrome: "Hi Aashna, call Priya" opens the call, said in one breath or with a pause.
+- **Limits.** It knows the voice that taught it, best within about a metre of the phone; far across a room with
+  echo, or over a loud TV, she may need to tap. It works only while the app is open on screen (the app keeps the
+  screen on while hands-free is on; a phone left on charge by her chair is the idea). After the page is reloaded,
+  one touch anywhere is needed before Aashna may make sound (a browser rule); the Home screen says so.
+- Her voice samples stay on her phone (`localStorage`, key `apne:wake`), never in the family app.
+
+## What the voice costs
+
+| | Listens with | Speaks with | Replies | Cost per parent per day* |
+|---|---|---|---|---|
+| **Free** | Chrome's speech recognition (Google, free); Groq Whisper free tier if the browser has none | The phone's own voice (on Android: Google's voices, offline) | Groq free tier | ₹0 |
+| **Premium** | Sarvam Saaras, ₹30/hour, billed per second | Sarvam Bulbul: Roopa/Ishita ₹20 per 10,000 characters, Ritu ₹30 | Groq free tier | about ₹2–2.5 |
+
+\*About 15 exchanges and 5 spoken reminders a day. Premium keeps its bill down by sending only the speech (the silence
+before and after her sentence is cut on the phone), keeping replies to 25 words, and saving every sentence it has
+spoken on the phone, so the Help line, greetings, voice samples and reminders are paid for once.
+
+**Use Chrome.** The Free plan speaks with the browser's own voices, and browsers differ: Chrome has Google's Hindi
+voice (online); Brave and Firefox have only the voices Windows itself has installed (and Brave blocks Chrome's
+speech recognition, so listening falls back to Whisper). When a browser has no voice for her language, or its voice makes no sound, Aashna shows her answer
+and says why under it, instead of staying silent. Installing Windows' Hindi voice (Settings → Time & language →
+Speech → Add voices) gives every browser on the laptop an offline Hindi voice (Microsoft Kalpana, female). Windows'
+only Tamil voice is male, so for Tamil on a laptop use Premium.
+
+**Medicine names in the Free voice.** A Hindi or Tamil phone voice garbles English written in Latin letters, so before
+it speaks, English names are rewritten in its own letters the way they are said in English, strength included:
+"Shelcal 500" is spoken as "शेलकैल फ़ाइव हंड्रेड"; times stay in Hindi. The screen still shows "Shelcal 500". The
+sample medicines are built in (`src/voice/sayEnglish.ts`); any other name is spelled once by `/api/spell` (Groq free
+tier) and kept on the phone. Premium is unchanged: Sarvam's voices handle mixed Hindi and English themselves.
+
+Free-plan limits: Groq's free tier is shared by everyone using the app (Whisper: about 8 hours of audio a day; the
+chat model also has daily caps), so a real launch needs a paid Groq plan or more providers. Chrome's recognition
+sends audio to Google. A laptop's Chrome has a Hindi voice but no Tamil one, so for a Tamil demo on a laptop use
+Premium; Android phones have Tamil (sometimes as a free download in Settings → Text-to-speech).
+
+## Privacy in the voice loop
+
+- Her voice is written down by Google (free plan, inside Chrome), Groq (free plan fallback) or Sarvam (Premium), and is not stored by APNE. What she said, and Aashna's answer, stay on her phone (the last few exchanges, in memory only, so Aashna can follow the conversation).
+- The family's timeline shows only that she chatted with Aashna, and for how long, and only if she turns on "Chats with Aashna" in Settings. Never what was said.
+- Each request to `/api` is size-limited and rate-limited per visitor, so a shared demo link cannot be used to run up the API bill.
+
+## Code map
+
+```
+api/            server functions (Vercel; also served by `npm run dev`): stt, chat, tts, spell. Keys stay here.
+  _lib/         Sarvam and Groq calls, Aashna's instructions, the checks on her actions
+src/
+  voice/        microphone + end-of-speech detection, "Hi Aashna" (wakeword, wake), player, conversation,
+                emergency words
+  state/        types, sample family, store (localStorage + BroadcastChannel), dose logic, time words
+  i18n/         every word the parent sees, in en / hi / ta
+  shared/       Aashna (canvas companion), hooks, small UI bits
+  elder/        parent's app: home, screens, Help / fall / call overlays
+  family/       child's app: Today, Visits, Alerts, Settings
+  wearable/     WearableSource contract + simulator (the real band will implement the same contract)
+  stage/        laptop demo stage, phone frame, wristband panel
+```
+
+## Build plan
+
+1. ✅ Skeleton: phone frame and stage, design system, both apps on sample data
+2. ✅ Voice loop: mic → Sarvam speech-to-text → Groq → Sarvam Bulbul voice, with captions and actions
+3. Doctor mode: recording in 25-second chunks, live captions, summary sent to the family
+4. Family sync across devices (Firebase) and pairing
+5. Safety: spoken fall check, medicine reminders, daily check-in
+6. Hearing check, and a voice adjusted to the result
+7. Games: sayings, market maths, family photos
+8. Polish, accessibility pass, PPT screenshots, deploy guide
