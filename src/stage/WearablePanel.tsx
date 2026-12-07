@@ -1,4 +1,7 @@
-import { Bluetooth, BluetoothOff, HeartPulse, PersonStanding, RotateCcw } from 'lucide-react'
+import { BellRing, Bluetooth, BluetoothOff, HeartPulse, PersonStanding, RotateCcw } from 'lucide-react'
+import { alarmActions } from '../elder/alarm'
+import { dosesForDay } from '../state/selectors'
+import { clockLabel } from '../state/time'
 import { LANG_NAMES } from '../i18n'
 import { actions, useAppState } from '../state/store'
 import { LANGS } from '../state/types'
@@ -15,6 +18,9 @@ export function WearablePanel() {
   const busy = !!state.fallCheck || state.alerts.some((a) => a.status !== 'resolved')
   const wake = useWake()
   const sync = useSync()
+  // The dose the reminder button rings: the next one not taken (or, late in the day, one she missed).
+  const doses = dosesForDay(state, new Date())
+  const next = doses.find((d) => d.status === 'upcoming') ?? doses.find((d) => d.status === 'missed' || d.status === 'due')
   return (
     <aside className="panel">
       <section className="panel-card">
@@ -56,6 +62,14 @@ export function WearablePanel() {
         <p className="panel-note">
           {!wake.model ? "Teach her voice first: parent's phone → Settings → Call me by name" : wake.on ? 'Listens on this device; nothing is sent until she calls' : 'Off'}
         </p>
+      </section>
+
+      <section className="panel-card">
+        <h2>Medicine reminder</h2>
+        <p className="panel-note">{next ? `Next: ${next.med.name}, ${clockLabel(next.slot.time, 'en')}` : 'Every dose is taken today'}</p>
+        <button type="button" className="panel-btn primary" onClick={() => next && alarmActions.ringNow(next.key)} disabled={!next || busy}>
+          <BellRing size={18} aria-hidden="true" /> Ring it now
+        </button>
       </section>
 
       <section className="panel-card">

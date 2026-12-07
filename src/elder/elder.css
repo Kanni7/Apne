@@ -1183,6 +1183,73 @@
   }
 }
 
+/* medicine reminder */
+.dose-overlay {
+  background: radial-gradient(120% 70% at 50% 8%, var(--leaf-soft) 0%, #f3f5ec 50%, var(--paper) 100%);
+  align-items: flex-start;
+}
+.dose-alarm-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.dose-alarm-title svg {
+  color: var(--leaf);
+  flex: none;
+}
+.dose-alarm-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dose-alarm {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--r-m);
+  background: var(--card);
+  border: 2px solid var(--line);
+  box-shadow: var(--shadow-1);
+  text-align: left;
+}
+.dose-alarm .dose-pill {
+  width: 64px;
+  height: 64px;
+}
+.dose-alarm-info {
+  flex: 1;
+  min-width: 0;
+}
+.dose-alarm-name {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.1;
+}
+.dose-alarm-how {
+  margin-top: 4px;
+  font-size: var(--fs-m);
+  font-weight: 700;
+}
+.dose-alarm-time {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+.big-btn.dose-alarm-one {
+  flex: none;
+  width: 64px;
+  min-height: 64px;
+  padding: 0;
+}
+.big-btn.white-ink {
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--line-2);
+  box-shadow: none;
+}
+
 .fall-overlay {
   background: radial-gradient(120% 70% at 50% 10%, #fde7df 0%, #fbf1ea 55%, var(--paper) 100%);
 }

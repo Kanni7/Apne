@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useT } from '../i18n'
 import { useNow, useScreenAwake, useVisible } from '../shared/hooks'
-import { openAlert } from '../state/selectors'
+import { dosesForDay, openAlert } from '../state/selectors'
 import { useAppState } from '../state/store'
 import { manOf, type Contact } from '../state/types'
 import { audioContext } from '../voice/audio'
@@ -10,6 +10,8 @@ import { learnNames } from '../voice/sayEnglish'
 import { useConversation } from '../voice/useConversation'
 import { listenForName, type WakeListener } from '../voice/wake'
 import { useWake } from '../voice/wakeStore'
+import { ringing, useAlarmState } from './alarm'
+import { DoseAlarm } from './DoseAlarm'
 import { Home } from './Home'
 import { AlertActive, CallingOverlay, FallCheckOverlay, SosCountdown } from './overlays'
 import { useDoctorVisit } from '../doctor/useDoctorVisit'
@@ -124,6 +126,13 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
       listener?.stop()
     }
   }, [canListen, wake.model, level])
+  // Medicine reminders ring over any screen, but never over an alarm, a call, a doctor's visit being recorded, or
+  // Aashna in the middle of a conversation: they wait until that is over.
+  const alarmState = useAlarmState()
+  const ringingNow = ringing(dosesForDay(state, now), alarmState, now.getTime())
+  const showReminder =
+    ringingNow.length > 0 && !alert && !state.fallCheck && sosAt === null && !calling && !recording && convo.talk.phase === 'idle'
+
   const handsFreeState: HandsFree = !handsFree ? 'off' : micBlocked ? 'blocked' : touched ? 'listening' : 'touch'
 
   let screen
@@ -154,6 +163,7 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
       <div key={route} className="route">
         {screen}
       </div>
+      {showReminder && <DoseAlarm doses={ringingNow} t={t} lang={lang} />}
       {calling && <CallingOverlay contact={calling} t={t} lang={lang} onEnd={() => setCalling(null)} />}
       {sosAt !== null && !alert && <SosCountdown startedAt={sosAt} t={t} onClose={() => setSosAt(null)} />}
       {state.fallCheck && !alert && <FallCheckOverlay key={state.fallCheck.id} check={state.fallCheck} state={state} t={t} lang={lang} />}

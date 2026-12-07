@@ -51,6 +51,7 @@ Or from this folder: `npx vercel` (preview) and `npx vercel --prod`.
 |---|---|
 | Parent app in Hindi, Tamil and English | Real |
 | Medicine schedule, "I took it", family sees it at once | Real (across phones with two-phone sync, see below) |
+| Medicine reminders: at each dose time a full-screen reminder in big text, a chime, Aashna saying the medicine, dose and meal timing (again every 4 minutes, 3 times), "I took it" or "Remind me in 10 minutes"; after an hour it counts as missed and the family app says so | Real while the app is open on her phone (a web page cannot ring when closed: that needs push notifications). For demos: **Ring it now** on the stage panel |
 | Help button: 5-second cancel, then the family is alerted and can respond | Real (same as above) |
 | Fall check: Aashna asks "are you okay?", 30 s, then the family is alerted | Real flow, **simulated fall** |
 | Sharing controls: the parent decides what the family sees | Real |
