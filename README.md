@@ -50,19 +50,62 @@ Or from this folder: `npx vercel` (preview) and `npx vercel --prod`.
 | Feature | Status |
 |---|---|
 | Parent app in Hindi, Tamil and English | Real |
-| Medicine schedule, "I took it", family sees it at once | Real (both phones in one browser; across devices in phase 4) |
+| Medicine schedule, "I took it", family sees it at once | Real (across phones with two-phone sync, see below) |
 | Help button: 5-second cancel, then the family is alerted and can respond | Real (same as above) |
 | Fall check: Aashna asks "are you okay?", 30 s, then the family is alerted | Real flow, **simulated fall** |
 | Sharing controls: the parent decides what the family sees | Real |
-| Doctor-visit summary and transcript | **Sample data** (live recording arrives in phase 3) |
-| Wristband: heart rate, steps, battery, falls | **Simulated** (`src/wearable/simulator.ts`) |
+| Doctor Mode: "Doctor mode on" (or Start), Aashna tells the doctor it is recorded, records the visit and writes it down as it goes, "Doctor mode off" (or Stop), then notes for the family in English and for her in her language, read aloud | Real (see below). The first visit in the list is sample data |
+| Wristband: heart rate, steps, battery, falls, plus what an Apple Watch shows (blood oxygen, resting heart rate, HRV, heart rhythm, walking steadiness, breathing and wrist temperature in sleep, surrounding sound, Move/Exercise/Stand, distance, last night's sleep) | **Simulated** (`src/wearable/simulator.ts`, `src/wearable/metrics.ts`); shown in the family app under Health, and Aashna can answer "how did I sleep?" |
 | Talking to Aashna: tap, speak, she answers aloud with captions | Real (services below) |
 | Free (default): Chrome's own speech recognition (live captions) + the phone's own voice; Groq Whisper listens when the browser cannot | Real, costs nothing |
 | Premium: always Sarvam, for listening and for the voice; each of the 7 pictures has its own (Aashna Roopa, Shruti Ishita, Hermina Ritu, Ana Shalini, Noor Suman, Beta Shubh, Karan Ratan) | Real, paid per use |
 | Hands-free: say "Hi Aashna" instead of tapping her (see below) | Real, works on the phone itself |
-| Asking Aashna to act: call someone, open a screen, "I took my tablet", change language, "doctor mode on" | Real (doctor mode opens the Doctor visit screen until phase 3) |
+| Asking Aashna to act: call someone, open a screen, "I took my tablet", change language, "doctor mode on" | Real |
 | Emergency words ("बचाओ", "chest pain", "நெஞ்சு வலி", …) start Help at once, without waiting for the AI | Real |
 | Phone calls | **Demo screen**, no real call (sample numbers are fake) |
+
+## Two phones (sync)
+
+With Firebase set up, the parent's phone and the family's phones share one state, live: medicines taken, Help and
+fall alerts (and who is handling them), doctor-visit notes and recordings, wristband readings (every 15 s), settings.
+Without it, everything works on one device as before.
+
+1. [Firebase console](https://console.firebase.google.com) → **Add project** (Analytics not needed). Free Spark plan.
+2. **Build → Realtime Database → Create database**, location Singapore (`asia-southeast1`), start in **locked mode**.
+   Then **Rules**: paste `database.rules.json` from this folder and **Publish**.
+3. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable.**
+4. **Project settings → Your apps → Web (`</>`)** → register an app → copy `apiKey`, `authDomain`, `databaseURL`,
+   `projectId`, `appId` into `.env.local` as `VITE_FIREBASE_*` (see `.env.example`), and the same into Vercel's
+   Environment Variables. Restart `npm run dev`.
+
+Use: the parent's phone (or the laptop stage) creates the family and shows a **6-digit family code** in her Settings
+(and on the stage panel). On the son's or daughter's phone: family app → Settings → enter the code. Codes last 7 days;
+the parent's phone makes a new one when it runs out. Each phone sends only what changed (`src/sync/`).
+
+Free-tier use: one family is well under the limits (1 GB stored, 10 GB a month downloaded); a 10-minute recording is
+about 2 MB. Anyone who has a valid code can join that family, so share it only with family.
+
+## Doctor Mode
+
+Parent's phone → **Doctor visit** → Start, or say "Doctor mode on" to Aashna. She tells the doctor the visit is being
+recorded, then:
+
+- **Records the whole visit** as one small file (Opus, about 1.5 MB for 10 minutes), kept in the browser's IndexedDB
+  (`src/doctor/audioStore.ts`) and, with two-phone sync, sent to the family's phones, which play it.
+- **Writes it down while it goes on**: the audio is cut at pauses into pieces of 6 to 25 seconds
+  (`src/doctor/chunker.ts`) and each piece goes to Groq Whisper (Free, no cost) or Sarvam (Premium). Silence is never
+  sent. The last lines show on screen.
+- **Stops** on the Stop button, on "Doctor mode off" (English, Hindi or Tamil, also when speech-to-text mangles it,
+  e.g. "Dr. Modoff"), or after 45 minutes.
+- **Writes the notes** with Groq (`/api/visit`): who said each line, a summary for the family, the same in her language
+  (read aloud to her), medicines (new / continue / changed / stop, with the doctor's words), what to do, follow-up,
+  warning signs. Medicines she already takes are linked to her reminders; new ones wait for the family to check the
+  prescription and tap "add to reminders". If the notes fail, the visit and recording are kept and the family can
+  write the notes again.
+- Visits she keeps private (Sharing) are not shown to the family.
+
+Tested end to end in Chrome with a recorded English visit (Free plan). Not yet tested with a real Hindi or Tamil
+visit, nor on Premium (Sarvam is paid per second).
 
 ## Hands-free: "Hi Aashna"
 

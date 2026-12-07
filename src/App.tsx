@@ -5,6 +5,7 @@ import { Aashna } from './shared/Aashna'
 import { useMedia } from './shared/hooks'
 import { DemoStage } from './stage/DemoStage'
 import { actions } from './state/store'
+import { startSync } from './sync/sync'
 import { connectWearable, simulator } from './wearable/simulator'
 
 type Role = 'elder' | 'family'
@@ -69,6 +70,11 @@ export default function App() {
   const elderVisible = onStage ? stageOnly !== 'family' : role === 'elder'
   useEffect(() => {
     if (elderVisible) return connectWearable(simulator)
+  }, [elderVisible])
+
+  // Two-phone sync (when Firebase is set up). The parent's phone, or the laptop showing both phones, owns the family.
+  useEffect(() => {
+    void startSync(elderVisible)
   }, [elderVisible])
 
   const choose = (r: Role) => {

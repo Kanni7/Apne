@@ -1,0 +1,23 @@
+{
+  "rules": {
+    "families": {
+      "$family": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        "state": {
+          "$part": { ".validate": "newData.isString() && newData.val().length < 2000000" }
+        },
+        "audio": {
+          "$visit": { ".validate": "newData.hasChildren(['mime', 'data'])" }
+        }
+      }
+    },
+    "codes": {
+      "$code": {
+        ".read": "auth != null && data.child('expires').val() > now",
+        ".write": "auth != null && (!data.exists() || data.child('expires').val() < now || data.child('family').val() === newData.child('family').val())",
+        ".validate": "$code.matches(/^[0-9]{6}$/) && newData.hasChildren(['family', 'expires'])"
+      }
+    }
+  }
+}

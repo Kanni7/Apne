@@ -1,15 +1,17 @@
-import { Check, ChevronRight, Ear, Grid3x3, Images, Phone, Pill, ShieldCheck, ShoppingBasket, Stethoscope } from 'lucide-react'
+import { Check, Ear, Grid3x3, Images, Phone, Pill, ShoppingBasket } from 'lucide-react'
 import { LANG_NAMES, loc, type StringKey, type T } from '../i18n'
 import { Aashna } from '../shared/Aashna'
 import { portraits } from '../shared/portraits'
 import { Avatar } from '../shared/bits'
 import { actions } from '../state/store'
 import { dosesForDay, type Dose } from '../state/selectors'
-import { clockLabel, dayPart, shortDate, timeOfTs, type DayPart } from '../state/time'
+import { clockLabel, dayPart, timeOfTs, type DayPart } from '../state/time'
 import { AASHNA_LOOKS, LANGS, manOf, type AashnaLook, type AppState, type Contact, type Lang } from '../state/types'
 import { usePhoneHasVoice, useVoicePreview } from '../voice/voices'
 import { Screen, ScreenHeader, Switch } from './ui'
 import { WakeSetup } from './WakeSetup'
+import { useSync } from '../sync/sync'
+import { showCode } from '../sync/wire'
 
 interface ScreenProps {
   state: AppState
@@ -116,49 +118,6 @@ export function FamilyScreen({ state, t, lang, back, onCall }: ScreenProps & { o
   )
 }
 
-/* ------------------------------------------------------------------ doctor */
-
-export function DoctorScreen({ state, t, lang, back }: ScreenProps) {
-  return (
-    <Screen>
-      <ScreenHeader title={t('doctorTitle')} onBack={back} t={t} />
-      <div className="e-body">
-        <section className="doc-hero">
-          <Aashna mood="idle" size={112} label="" />
-          <p className="doc-intro">{t('doctorIntro')}</p>
-          <p className="doc-consent">
-            <ShieldCheck size={22} strokeWidth={2.4} aria-hidden="true" />
-            {t('doctorConsent')}
-          </p>
-          <button type="button" className="big-btn sky wide" disabled aria-describedby="doc-soon">
-            <span className="rec-dot" aria-hidden="true" />
-            {t('doctorStart')}
-          </button>
-          <p className="doc-say">
-            {t('doctorSay')} · <span id="doc-soon" className="soon-chip">{t('comingSoon')}</span>
-          </p>
-        </section>
-
-        <h2 className="e-section">{t('doctorPast')}</h2>
-        {state.consultations.map((c) => (
-          <article key={c.id} className="visit">
-            <span className="visit-icon">
-              <Stethoscope size={26} strokeWidth={2.3} aria-hidden="true" />
-            </span>
-            <div className="visit-info">
-              <h3 className="visit-name">{c.doctor.name}</h3>
-              <p className="visit-meta">
-                {shortDate(c.at, lang)} · {t('minutes', { n: Math.round(c.durationS / 60) })}
-              </p>
-            </div>
-            <ChevronRight size={26} aria-hidden="true" className="visit-chev" />
-          </article>
-        ))}
-      </div>
-    </Screen>
-  )
-}
-
 /* ------------------------------------------------------------------ games */
 
 export function GamesScreen({ t, back }: ScreenProps) {
@@ -192,6 +151,7 @@ export function GamesScreen({ t, back }: ScreenProps) {
 
 export function SettingsScreen({ state, t, lang, back, onSwitchToFamily }: ScreenProps & { onSwitchToFamily?: () => void }) {
   const s = state.sharing
+  const sync = useSync()
   const sw = { onText: t('shared'), offText: t('private') }
   const { playing, preview } = useVoicePreview()
   const look = state.settings.avatar
@@ -266,7 +226,16 @@ export function SettingsScreen({ state, t, lang, back, onSwitchToFamily }: Scree
           <Switch on={s.wristband} onChange={(v) => actions.setSharing('wristband', v)} label={t('shareWristband')} {...sw} />
           <Switch on={s.chats} onChange={(v) => actions.setSharing('chats', v)} label={t('shareChats')} {...sw} />
         </div>
-        <p className="paired">{t('pairedWith', { name: state.profile.familyUser.name })}</p>
+        {sync.code ? (
+          <section className="family-code">
+            <h2 className="e-section">{t('familyCodeTitle')}</h2>
+            <p className="family-code-digits">{showCode(sync.code)}</p>
+            <p className="setting-sub">{t('familyCodeSub')}</p>
+            {sync.phase === 'offline' && <p className="setting-sub">{t('syncOffline')}</p>}
+          </section>
+        ) : (
+          <p className="paired">{t('pairedWith', { name: state.profile.familyUser.name })}</p>
+        )}
 
         {onSwitchToFamily && (
           <button type="button" className="link-btn" onClick={onSwitchToFamily}>

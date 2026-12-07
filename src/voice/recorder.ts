@@ -45,6 +45,8 @@ function loadTap(ac: AudioContext) {
 export interface Mic {
   /** the microphone's sample rate */
   rate: number
+  /** the microphone itself, for recording it whole as well (Doctor Mode keeps the visit's audio) */
+  stream: MediaStream
   /** Let go of the microphone. */
   close(): void
 }
@@ -78,6 +80,7 @@ export async function openMic(onBlock: (block: Float32Array) => void): Promise<M
   let open = true
   return {
     rate: ac.sampleRate,
+    stream,
     close() {
       if (!open) return
       open = false

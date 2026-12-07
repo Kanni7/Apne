@@ -225,6 +225,10 @@
   font-size: 13px;
   color: rgba(246, 236, 223, 0.6);
 }
+.panel-note.band-more {
+  margin: -6px 0 12px;
+  font-variant-numeric: tabular-nums;
+}
 
 .panel-btn {
   width: 100%;

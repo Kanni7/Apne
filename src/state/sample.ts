@@ -3,6 +3,7 @@
 import { doseKey } from './selectors'
 import { dayKey, minutesOf, toMinutes } from './time'
 import type { ActivityEvent, Alert, AppState, Consultation, Contact, Medicine } from './types'
+import { sampleMetrics } from '../wearable/metrics'
 
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4)
 
@@ -87,6 +88,11 @@ function sampleConsultation(now: number): Consultation {
     summary: {
       simple:
         "Amma's blood pressure was a little high (150/92). The doctor added one new BP tablet at night and kept her other medicines the same. Her sugar is under control. She should walk gently every day and eat less salt.",
+      forHer: {
+        en: 'Your blood pressure was a little high. The doctor has added one new tablet, Amlodipine, at night after dinner. Keep taking your other medicines, walk gently every day, and eat less salt.',
+        hi: 'आपका BP थोड़ा high था। डॉक्टर ने रात को खाने के बाद एक नई गोली, Amlodipine, दी है। बाकी दवाइयाँ पहले जैसी लीजिए, रोज़ थोड़ा टहलिए और नमक कम खाइए।',
+        ta: 'உங்கள் BP கொஞ்சம் அதிகமாக இருந்தது. இரவு சாப்பாட்டுக்குப் பிறகு Amlodipine என்ற புதிய மாத்திரையை டாக்டர் கொடுத்திருக்கிறார். மற்ற மருந்துகளை வழக்கம் போல் சாப்பிடுங்கள், தினமும் மெதுவாக நடங்கள், உப்பைக் குறையுங்கள்.',
+      },
       medicines: [
         {
           name: 'Amlodipine 5 mg',
@@ -167,12 +173,14 @@ export function seedDay(state: AppState, now: Date): AppState {
     if (nowMin > 7 * 60 + 15) events.push({ id: uid(), at: midnight.getTime() + (7 * 60 + 10) * 60_000, kind: 'wristband', connected: true })
     if (nowMin > 10 * 60 + 30) events.push({ id: uid(), at: midnight.getTime() + (10 * 60 + 15) * 60_000, kind: 'chat', minutes: 8 })
   }
+  // A new day: the band's day starts again (yesterday's steps do not carry over), with last night's sleep.
   const awakeMin = Math.max(0, Math.min(nowMin, 22 * 60) - 6 * 60)
+  const steps = Math.round(awakeMin * 5.2)
   return {
     ...state,
     doseLogs,
     events: [...events, ...state.events].sort((a, b) => b.at - a.at).slice(0, 200),
-    wearable: { ...state.wearable, steps: Math.max(state.wearable.steps, Math.round(awakeMin * 5.2)) },
+    wearable: { ...state.wearable, steps, metrics: sampleMetrics(now, steps) },
     seededDay: day,
   }
 }
@@ -216,6 +224,7 @@ export function createSampleState(now: Date): AppState {
       hrHistory: hr,
       steps: 0,
       lastSync: t,
+      metrics: sampleMetrics(now, 0),
     },
     events: [
       { id: uid(), at: consultation.at + consultation.durationS * 1000, kind: 'consultation', doctor: consultation.doctor.name },

@@ -616,7 +616,153 @@
   box-shadow: 0 0 0 4px rgba(255, 107, 94, 0.3);
 }
 
+/* recording */
+.rec-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-m);
+  font-weight: 800;
+  color: var(--alert-deep);
+}
+.rec-time {
+  font-variant-numeric: tabular-nums;
+}
+.rec-dot.live {
+  background: var(--alert);
+  animation: rec-pulse 1.4s var(--ease) infinite;
+}
+@keyframes rec-pulse {
+  50% {
+    box-shadow: 0 0 0 9px rgba(194, 45, 34, 0.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot.live {
+    animation: none;
+  }
+}
+.doc-hero.rec.recording {
+  background: linear-gradient(170deg, var(--card), var(--alert-soft));
+  border-color: color-mix(in srgb, var(--alert-soft) 80%, var(--line));
+}
+.rec-heard {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rec-heard li {
+  padding: 12px 14px;
+  border-radius: var(--r-s);
+  background: var(--card);
+  border: 2px solid var(--line);
+  font-size: var(--fs-s);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+/* the notes, for her */
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--r-l);
+  background: var(--card);
+  border: 2px solid color-mix(in srgb, var(--sky-soft) 80%, var(--line));
+}
+.notes-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-s);
+  font-weight: 800;
+  color: var(--sky);
+}
+.notes-meta {
+  margin-top: -8px;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+.notes-text {
+  font-size: var(--fs-l);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.notes-med {
+  padding: 14px 16px;
+  border-radius: var(--r-m);
+  background: var(--card);
+  border: 2px solid var(--line);
+}
+.notes-med-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.notes-med-name {
+  font-size: var(--fs-m);
+  font-weight: 800;
+}
+.notes-chip {
+  padding: 3px 12px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  background: var(--paper-2);
+  color: var(--ink-2);
+}
+.notes-chip.new {
+  background: var(--marigold-soft);
+  color: var(--marigold-deep);
+}
+.notes-chip.continue {
+  background: var(--leaf-soft);
+  color: var(--leaf);
+}
+.notes-chip.changed {
+  background: var(--sky-soft);
+  color: var(--sky);
+}
+.notes-chip.stop {
+  background: var(--alert-soft);
+  color: var(--alert-deep);
+}
+.notes-med-when {
+  margin-top: 4px;
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+}
+.notes-small {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+.notes-small.warn {
+  padding: 10px 14px;
+  border-radius: var(--r-s);
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-weight: 700;
+}
+.notes-sent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--leaf);
+}
+.notes-sent svg {
+  flex: none;
+}
+
 .visit {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -637,17 +783,36 @@
 }
 .visit-info {
   flex: 1;
+  text-align: left;
 }
 .visit-name {
+  display: block;
   font-size: var(--fs-m);
   font-weight: 700;
 }
 .visit-meta {
+  display: block;
   font-size: var(--fs-xs);
   color: var(--ink-2);
 }
 .visit-chev {
   color: var(--ink-3);
+}
+
+.family-code {
+  margin-top: 8px;
+  padding: 4px 18px 18px;
+  border-radius: var(--r-l);
+  background: var(--card);
+  border: 2px solid var(--line);
+}
+.family-code-digits {
+  font-family: var(--font-display);
+  font-size: calc(44px * var(--s));
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
 
 /* ---------------------------------------------------------------- games */

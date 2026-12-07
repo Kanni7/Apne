@@ -12,7 +12,9 @@ import { listenForName, type WakeListener } from '../voice/wake'
 import { useWake } from '../voice/wakeStore'
 import { Home } from './Home'
 import { AlertActive, CallingOverlay, FallCheckOverlay, SosCountdown } from './overlays'
-import { DoctorScreen, FamilyScreen, GamesScreen, MedicinesScreen, SettingsScreen } from './screens'
+import { useDoctorVisit } from '../doctor/useDoctorVisit'
+import { DoctorScreen } from './DoctorScreen'
+import { FamilyScreen, GamesScreen, MedicinesScreen, SettingsScreen } from './screens'
 import './elder.css'
 
 export type ElderRoute = 'home' | 'medicines' | 'family' | 'doctor' | 'games' | 'settings'
@@ -46,12 +48,21 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
     else window.location.href = `tel:${c.phone}`
   }
 
+  // Doctor Mode: owned here so a visit keeps recording whatever else happens on screen.
+  const visit = useDoctorVisit()
+  const recording = visit.ui.phase === 'starting' || visit.ui.phase === 'recording' || visit.ui.phase === 'writing'
+  useScreenAwake(recording)
+
   const convo = useConversation({
     onSos: () => setSosAt((at) => at ?? Date.now()),
     onOpen: setRoute,
     onCall: (id) => {
       const c = state.contacts.find((x) => x.id === id)
       if (c) call(c)
+    },
+    onDoctorMode: (on) => {
+      setRoute('doctor')
+      void (on ? visit.start() : visit.stop())
     },
   })
   // Aashna stops talking when she leaves Home, when a call starts, or when the wristband asks about a fall.
@@ -68,7 +79,8 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
   const handsFree = wake.on && wake.model !== null
   const [touched, setTouched] = useState(() => navigator.userActivation?.hasBeenActive ?? true)
   const [micBlocked, setMicBlocked] = useState(false)
-  const canListen = handsFree && visible && route !== 'settings' && !calling && sosAt === null && !state.fallCheck && !alert && convo.talk.phase === 'idle'
+  const canListen =
+    handsFree && visible && route !== 'settings' && !recording && !calling && sosAt === null && !state.fallCheck && !alert && convo.talk.phase === 'idle'
   useScreenAwake(handsFree && visible)
   const answer = useRef(convo.answer)
   useEffect(() => {
@@ -123,7 +135,7 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
       screen = <FamilyScreen {...props} onCall={call} />
       break
     case 'doctor':
-      screen = <DoctorScreen {...props} />
+      screen = <DoctorScreen {...props} visit={visit} />
       break
     case 'games':
       screen = <GamesScreen {...props} />

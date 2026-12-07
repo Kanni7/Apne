@@ -154,6 +154,90 @@
   align-items: center;
   gap: 4px;
 }
+/* health: one card per kind of reading, stacked full width */
+.f-stack {
+  display: grid;
+  gap: 10px;
+}
+.f-card-aside {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+/* activity meters: name and figure on one line, the bar under them; fill and track are one hue */
+.meters {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.meter-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 4px;
+  font-size: 14px;
+}
+.meter-name {
+  font-weight: 700;
+}
+.meter-fig {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.meter-goal {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.meter {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--leaf-soft);
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--leaf);
+}
+/* other readings: label left, value right */
+.readings {
+  margin: 6px 0 0;
+}
+.reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.reading:first-child {
+  border-top: 0;
+}
+.reading dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+}
+.reading dt svg {
+  color: var(--ink-3);
+  flex: none;
+}
+.reading dd {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .spark {
   display: block;
   width: 100%;
@@ -409,6 +493,53 @@
   color: var(--on-color);
   font-size: 14px;
   font-weight: 700;
+}
+.f-audio audio {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+.f-audio {
+  margin-bottom: 12px;
+}
+.f-connect {
+  margin-top: 12px;
+  border-color: color-mix(in srgb, var(--sky) 30%, var(--line));
+  background: var(--sky-soft);
+}
+.f-connect-title {
+  display: block;
+  font-weight: 700;
+  color: var(--sky);
+}
+.f-join {
+  display: grid;
+  gap: 8px;
+  padding-top: 6px;
+  font-size: 14px;
+}
+.f-join-row {
+  display: flex;
+  gap: 8px;
+}
+.f-join input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line-2);
+  background: var(--paper);
+  font: inherit;
+  font-size: 20px;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+.f-join .f-btn {
+  margin: 0;
+}
+.f-join-error {
+  color: var(--alert);
+  font-weight: 600;
 }
 .f-check-note {
   margin: 4px 2px 12px;

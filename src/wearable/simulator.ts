@@ -1,6 +1,9 @@
 /* A pretend wristband: a heart rate that wanders around a resting value, steps during the day, a slowly draining
-   battery, and a "fall" that the demo panel can trigger. Labelled "Wristband simulator" on the presenter's panel. */
+   battery, blood oxygen and the sound around her now and then, the day's activity from the steps, and a "fall" that
+   the demo panel can trigger. Labelled "Wristband simulator" on the presenter's panel. Overnight readings (sleep,
+   HRV, resting heart rate…) come once a day from metrics.ts. */
 import { actions, getState } from '../state/store'
+import { activityFromSteps } from './metrics'
 import type { WearableEvent, WearableSource } from './types'
 
 export class SimulatedWristband implements WearableSource {
@@ -11,6 +14,8 @@ export class SimulatedWristband implements WearableSource {
   private hr = 74
   private steps = 0
   private battery = 82
+  private spo2 = 97
+  private noiseDb = 48
 
   constructor(private everyMs = 3000) {}
 
@@ -21,6 +26,8 @@ export class SimulatedWristband implements WearableSource {
     this.hr = w.heartRate
     this.steps = w.steps
     this.battery = w.battery
+    this.spo2 = w.metrics.spo2
+    this.noiseDb = w.metrics.noiseDb
     this.timer = window.setInterval(() => this.tick(), this.everyMs)
   }
 
@@ -57,7 +64,20 @@ export class SimulatedWristband implements WearableSource {
     this.hr = Math.max(58, Math.min(125, this.hr))
     if (awake) this.steps += Math.round(Math.random() * 14)
     this.battery = Math.max(5, this.battery - 0.02)
-    this.emit({ type: 'reading', at: Date.now(), heartRate: Math.round(this.hr), steps: this.steps, battery: this.battery })
+    // A watch takes blood oxygen as an occasional spot reading, not continuously.
+    if (Math.random() < 0.1) this.spo2 = Math.max(94, Math.min(99, this.spo2 + Math.round((Math.random() - 0.5) * 2.4)))
+    // Quiet house, with the TV or the pressure cooker now and then.
+    this.noiseDb += (48 - this.noiseDb) * 0.2 + (Math.random() - 0.5) * 6 + (awake && Math.random() < 0.05 ? 18 : 0)
+    this.noiseDb = Math.max(35, Math.min(85, this.noiseDb))
+    const now = new Date()
+    this.emit({
+      type: 'reading',
+      at: now.getTime(),
+      heartRate: Math.round(this.hr),
+      steps: this.steps,
+      battery: this.battery,
+      metrics: { spo2: this.spo2, noiseDb: Math.round(this.noiseDb), ...activityFromSteps(this.steps, now) },
+    })
   }
 
   private emit(e: WearableEvent) {
@@ -71,13 +91,14 @@ export const simulator = new SimulatedWristband()
 export function connectWearable(source: WearableSource): () => void {
   const off = source.subscribe((e) => {
     if (e.type === 'reading') {
-      const prev = getState().wearable.hrHistory
+      const prev = getState().wearable
       actions.updateWearable({
         heartRate: e.heartRate,
         steps: e.steps,
         battery: e.battery,
         lastSync: e.at,
-        hrHistory: [...prev.slice(-27), e.heartRate],
+        hrHistory: [...prev.hrHistory.slice(-27), e.heartRate],
+        metrics: { ...prev.metrics, ...e.metrics },
       })
     } else if (e.type === 'connection') {
       actions.updateWearable({ connected: e.connected, lastSync: e.at })

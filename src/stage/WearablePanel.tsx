@@ -3,6 +3,8 @@ import { LANG_NAMES } from '../i18n'
 import { actions, useAppState } from '../state/store'
 import { LANGS } from '../state/types'
 import { useWake, wakeActions } from '../voice/wakeStore'
+import { syncConfigured, useSync } from '../sync/sync'
+import { showCode } from '../sync/wire'
 import { simulator } from '../wearable/simulator'
 
 /** The presenter's controls beside the phones: free or premium, the parent's language, hands-free, and the wristband. */
@@ -12,6 +14,7 @@ export function WearablePanel() {
   const { premium } = state.settings
   const busy = !!state.fallCheck || state.alerts.some((a) => a.status !== 'resolved')
   const wake = useWake()
+  const sync = useSync()
   return (
     <aside className="panel">
       <section className="panel-card">
@@ -65,6 +68,11 @@ export function WearablePanel() {
           <span className="band-unit">bpm</span>
           <span className="band-batt">{Math.round(w.battery)}%</span>
         </div>
+        {w.connected && (
+          <p className="panel-note band-more">
+            SpO₂ {w.metrics.spo2}% · {w.steps.toLocaleString('en-IN')} steps · {w.metrics.noiseDb} dB
+          </p>
+        )}
         <button type="button" className="panel-btn primary" onClick={() => simulator.triggerFall()} disabled={!w.connected || busy}>
           <PersonStanding size={18} aria-hidden="true" /> Simulate a fall
         </button>
@@ -73,6 +81,22 @@ export function WearablePanel() {
           {w.connected ? 'Disconnect band' : 'Reconnect band'}
         </button>
       </section>
+
+      {syncConfigured && (
+        <section className="panel-card">
+          <h2>Family's own phone</h2>
+          {sync.code ? (
+            <>
+              <p className="band-hr">{showCode(sync.code)}</p>
+              <p className="panel-note">
+                Family app on any phone → Settings → enter this code. {sync.phase === 'live' ? 'Live.' : sync.phase === 'error' ? sync.error : sync.phase === 'offline' ? 'Offline.' : 'Connecting…'}
+              </p>
+            </>
+          ) : (
+            <p className="panel-note">{sync.error ?? 'Connecting…'}</p>
+          )}
+        </section>
+      )}
 
       <button type="button" className="panel-btn ghost" onClick={() => actions.resetDemo()}>
         <RotateCcw size={15} aria-hidden="true" /> Reset demo
