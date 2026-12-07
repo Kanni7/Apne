@@ -5,8 +5,8 @@ import { useSyncExternalStore } from 'react'
 import { createSampleState, seedDay, uid } from './sample'
 import { doseKey } from './selectors'
 import { dayKey } from './time'
-import { DEFAULT_VOICE, VOICE_IDS } from '../../api/_lib/contract'
-import type { AashnaVoice, ActivityEvent, AlertKind, AppState, Lang, Sharing, WearableState } from './types'
+import { AASHNA_LOOKS, type AashnaLook } from './types'
+import type { ActivityEvent, AlertKind, AppState, Lang, Sharing, WearableState } from './types'
 
 const STORAGE_KEY = 'apne:v1'
 
@@ -19,8 +19,10 @@ function load(): AppState {
       if (parsed.version === 1) {
         // Settings added after a phone first saved its state get their defaults.
         const premium = parsed.settings.premium === true
-        const voice = premium && VOICE_IDS.includes(parsed.settings.voice as never) ? parsed.settings.voice : premium ? DEFAULT_VOICE : 'phone'
-        parsed.settings = { ...parsed.settings, premium, voice }
+        const avatar = AASHNA_LOOKS.includes(parsed.settings.avatar) ? parsed.settings.avatar : 'braid'
+        // A voice picked by hand before each picture came with its own is dropped.
+        const { voice: _picked, ...settings } = parsed.settings as AppState['settings'] & { voice?: unknown }
+        parsed.settings = { ...settings, premium, avatar }
         return parsed.seededDay === dayKey(now) ? parsed : seedDay(parsed, now)
       }
     }
@@ -126,21 +128,18 @@ export const actions = {
     if (getState().fallCheck) actions.raiseAlert('fall')
   },
 
+  /** A picture brings its own voice with it (LOOK_VOICE). */
+  setAvatar(avatar: AashnaLook) {
+    setState((s) => ({ ...s, settings: { ...s.settings, avatar } }))
+  },
+
   setElderLang(lang: Lang) {
     setState((s) => ({ ...s, settings: { ...s.settings, elderLang: lang } }))
   },
 
-  /** Free speaks only in the phone's voice; Premium only in a Sarvam voice. */
-  setVoice(voice: AashnaVoice) {
-    setState((s) => ((voice === 'phone') === s.settings.premium ? s : { ...s, settings: { ...s.settings, voice } }))
-  },
-
-  /** Free or Premium. Premium starts with Roopa's voice. */
+  /** Free speaks in the phone's own voice; Premium in the character's own Sarvam voice. */
   setPremium(premium: boolean) {
-    setState((s) => {
-      const voice: AashnaVoice = premium ? (s.settings.voice === 'phone' ? DEFAULT_VOICE : s.settings.voice) : 'phone'
-      return { ...s, settings: { ...s.settings, premium, voice } }
-    })
+    setState((s) => ({ ...s, settings: { ...s.settings, premium } }))
   },
 
   setTextScale(textScale: 1 | 1.15) {

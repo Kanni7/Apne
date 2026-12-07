@@ -224,7 +224,7 @@ export function createSampleState(now: Date): AppState {
       { id: uid(), at: pastAlert.resolvedAt!, kind: 'alert_resolved' },
     ],
     sharing: { medicines: true, doctorVisits: true, wristband: true, chats: false },
-    settings: { elderLang: 'hi', textScale: 1, voice: 'phone', premium: false },
+    settings: { avatar: 'braid', elderLang: 'hi', textScale: 1, premium: false },
     seededDay: '',
   }
   return seedDay(base, now)

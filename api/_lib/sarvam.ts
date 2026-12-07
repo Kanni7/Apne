@@ -7,12 +7,19 @@ const LANG_CODE = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN' } as const
    Tamil writes everything in Tamil script, names included, which reads better for a Tamil speaker. */
 const STT_MODE = { en: 'codemix', hi: 'codemix', ta: 'transcribe' } as const
 
-/* Aashna's voices, as chosen from the audition (npm run voices). The v4-flash personas are tuned for Hindi and
-   English but read Tamil too; Ritu (v3) is the same voice in every language and is read a little slower. */
+/* One voice per character. Roopa, Ishita and Ritu were chosen from the audition (npm run voices); Shalini and Suman
+   were in it too, and give the other two women their own voices. The v4-flash personas are tuned for Hindi and
+   English but read Tamil too; Ritu (v3) is the same voice in every language and is read a little slower.
+   Shubh and Ratan are the men's voices (Beta's and Karan's), picked from Sarvam's list without an audition:
+   Sarvam's one male companion persona, and a calm, warm one. */
 const VOICES = {
   roopa: { model: 'bulbul:v4-flash', speaker: 'roopa_hi_companion' },
   ishita: { model: 'bulbul:v4-flash', speaker: 'ishita_enhi_companion' },
   ritu: { model: 'bulbul:v3', speaker: 'ritu', pace: 0.9 },
+  shalini: { model: 'bulbul:v4-flash', speaker: 'shalini_enhi_companion' },
+  suman: { model: 'bulbul:v4-flash', speaker: 'suman_hi_companion' },
+  shubh: { model: 'bulbul:v4-flash', speaker: 'shubh_enhi_companion' },
+  ratan: { model: 'bulbul:v4-flash', speaker: 'ratan_hi_latenight_warm' },
 } as const satisfies Record<VoiceId, { model: string; speaker: string; pace?: number }>
 
 /* Sarvam is usually quick (about 1 s) but now and then a request stalls for a minute. A stalled call is abandoned

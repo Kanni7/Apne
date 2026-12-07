@@ -1,16 +1,21 @@
 /* Aashna's instructions for the language model, and the check on what it hands back. Pure functions (unit tested). */
 import type { Action, ChatContext, Lang, Screen } from './contract.js'
 
-const LANG_RULES: Record<Lang, string> = {
-  hi:
-    'Reply in simple, everyday spoken Hindi in Devanagari script, the way a caring granddaughter talks; not formal or Sanskritised. ' +
-    'Always use "aap" and respectful forms (-iye, ji); never "tu" or "tum". You are a woman: use feminine first-person verbs ' +
-    '(मैं सुन रही हूँ, मैं बता सकती हूँ, मैं कर दूँगी). Write grammatically correct, natural Hindi, e.g. "आपने दवा ले ली है", ' +
+/* Hindi verbs agree with the speaker, so the companion's own gender is spelled out for Hindi. */
+const HINDI_SELF = {
+  woman: 'the way a caring granddaughter talks; not formal or Sanskritised. Always use "aap" and respectful forms (-iye, ji); never "tu" or "tum". You are a woman: use feminine first-person verbs (मैं सुन रही हूँ, मैं बता सकती हूँ, मैं कर दूँगी).',
+  man: 'the way a caring grandson talks; not formal or Sanskritised. Always use "aap" and respectful forms (-iye, ji); never "tu" or "tum". You are a man: use masculine first-person verbs (मैं सुन रहा हूँ, मैं बता सकता हूँ, मैं कर दूँगा).',
+}
+
+const LANG_RULES: Record<Lang, (man: boolean) => string> = {
+  hi: (man) =>
+    `Reply in simple, everyday spoken Hindi in Devanagari script, ${HINDI_SELF[man ? 'man' : 'woman']} ` +
+    'Write grammatically correct, natural Hindi, e.g. "आपने दवा ले ली है", ' +
     '"आपके परिवार को", "दोपहर 2 बजे". Write medicine names exactly as in the list below, in English letters (Telma 40, not टेलमा).',
-  ta:
+  ta: () =>
     'Reply in simple, warm, spoken Tamil in Tamil script. Always be respectful: use நீங்கள் / உங்கள் and respectful verb forms ' +
     '(-ங்கள்). Write medicine names exactly as in the list below, in English letters (Telma 40, not in Tamil letters).',
-  en: 'Reply in simple, warm Indian English with short, common words.',
+  en: () => 'Reply in simple, warm Indian English with short, common words.',
 }
 
 export const LANG_NAME: Record<Lang, string> = { en: 'English', hi: 'Hindi', ta: 'Tamil' }
@@ -24,10 +29,13 @@ export function buildSystemPrompt(lang: Lang, c: ChatContext): string {
   const people = c.contacts.map((p) => `- ${p.name} (id ${p.id}), ${p.relation}${p.city ? `, lives in ${p.city}` : ''}`).join('\n')
   const visit = c.lastVisit ? `${c.lastVisit.doctor}, ${c.lastVisit.daysAgo} day(s) ago: ${c.lastVisit.summary}` : 'none recorded'
 
-  return `You are Aashna, the voice companion inside the APNE app. You talk with ${c.addressAs}, an elderly person who lives alone in ${c.city}. You are warm, patient, cheerful and respectful, like a caring young woman of the family. It is now ${c.now}.
+  const name = typeof c.companion?.name === 'string' && c.companion.name.trim() ? c.companion.name.trim().slice(0, 30) : 'Aashna'
+  const man = c.companion?.man === true
+
+  return `You are ${name}, the voice companion inside the APNE app. You talk with ${c.addressAs}, an elderly person who lives alone in ${c.city}. You are warm, patient, cheerful and respectful, like a caring young ${man ? 'man' : 'woman'} of the family. It is now ${c.now}.
 
 HOW YOU SPEAK
-- ${LANG_RULES[lang]}
+- ${LANG_RULES[lang](man)}
 - Your reply is read aloud by a voice engine to someone who may not hear well: one or two short sentences, at most 25 words (every word spoken costs time and money). No lists, no emojis, no markdown, no abbreviations.
 - Say her name (${c.addressAs}) only now and then, not in every reply.
 - If you did not understand, gently ask her to say it again.

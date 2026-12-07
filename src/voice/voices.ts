@@ -1,23 +1,16 @@
-/* The voices the parent can pick for Aashna, and a short spoken sample of each. The phone's own voice is free;
-   Roopa, Ishita and Ritu (Sarvam) come with Premium. */
+/* A short spoken sample of each character for Settings. Each picture has its own voice, so there is no voice to
+   pick: tapping a picture lets her hear the one that comes with it. On Premium that is the character's own Sarvam
+   voice; on Free the phone's own voice (a man's for Beta and Karan), which costs nothing. */
 import { useEffect, useRef, useState } from 'react'
-import type { StringKey } from '../i18n'
-import type { AashnaVoice, Lang, Localized } from '../state/types'
+import { LOOK_VOICE, type AashnaLook, type Lang } from '../state/types'
 import { audioContext } from './audio'
 import { phoneTtsAvailable, sayOnPhone, unlockPhoneVoice, voicesFor } from './phoneTts'
 import { play, type Playback } from './player'
 import { speakCached } from './voiceCache'
 
-export const VOICE_OPTIONS: { id: AashnaVoice; name: Localized; about: StringKey; plus: boolean }[] = [
-  { id: 'phone', name: { en: 'Phone voice', hi: 'फ़ोन की आवाज़', ta: 'போனின் குரல்' }, about: 'voicePhoneAbout', plus: false },
-  { id: 'roopa', name: { en: 'Roopa', hi: 'रूपा', ta: 'ரூபா' }, about: 'voiceRoopa', plus: true },
-  { id: 'ishita', name: { en: 'Ishita', hi: 'इशिता', ta: 'இஷிதா' }, about: 'voiceIshita', plus: true },
-  { id: 'ritu', name: { en: 'Ritu', hi: 'रितु', ta: 'ரிது' }, about: 'voiceRitu', plus: true },
-]
-
-/** Plays a sample sentence in a voice; a new sample, or leaving the screen, stops the one before. */
+/** Plays a sample sentence in a character's voice; a new sample, or leaving the screen, stops the one before. */
 export function useVoicePreview() {
-  const [playing, setPlaying] = useState<AashnaVoice | null>(null)
+  const [playing, setPlaying] = useState<AashnaLook | null>(null)
   const current = useRef<Playback | null>(null)
   const request = useRef(0)
 
@@ -29,15 +22,15 @@ export function useVoicePreview() {
     [],
   )
 
-  const preview = async (voice: AashnaVoice, text: string, lang: Lang) => {
+  const preview = async (look: AashnaLook, text: string, lang: Lang, premium: boolean) => {
     audioContext() // still inside the tap, so the browser allows sound
     current.current?.stop()
-    if (voice === 'phone') unlockPhoneVoice()
+    if (!premium) unlockPhoneVoice()
     const id = ++request.current
     current.current = null
-    setPlaying(voice)
+    setPlaying(look)
     try {
-      const pb = voice === 'phone' ? await sayOnPhone(text, lang, () => {}) : await play(await speakCached(text, lang, voice), () => {})
+      const pb = premium ? await play(await speakCached(text, lang, LOOK_VOICE[look]), () => {}) : await sayOnPhone(text, lang, () => {}, look)
       if (request.current !== id) return pb.stop()
       current.current = pb
       await pb.done

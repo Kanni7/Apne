@@ -1,12 +1,13 @@
-import { Check, ChevronRight, Ear, Grid3x3, Images, LockKeyhole, Phone, Pill, ShieldCheck, ShoppingBasket, Stethoscope, Volume2 } from 'lucide-react'
+import { Check, ChevronRight, Ear, Grid3x3, Images, Phone, Pill, ShieldCheck, ShoppingBasket, Stethoscope } from 'lucide-react'
 import { LANG_NAMES, loc, type StringKey, type T } from '../i18n'
 import { Aashna } from '../shared/Aashna'
+import { portraits } from '../shared/portraits'
 import { Avatar } from '../shared/bits'
 import { actions } from '../state/store'
 import { dosesForDay, type Dose } from '../state/selectors'
 import { clockLabel, dayPart, shortDate, timeOfTs, type DayPart } from '../state/time'
-import { LANGS, type AppState, type Contact, type Lang } from '../state/types'
-import { usePhoneHasVoice, useVoicePreview, VOICE_OPTIONS } from '../voice/voices'
+import { AASHNA_LOOKS, LANGS, manOf, type AashnaLook, type AppState, type Contact, type Lang } from '../state/types'
+import { usePhoneHasVoice, useVoicePreview } from '../voice/voices'
 import { Screen, ScreenHeader, Switch } from './ui'
 import { WakeSetup } from './WakeSetup'
 
@@ -193,7 +194,12 @@ export function SettingsScreen({ state, t, lang, back, onSwitchToFamily }: Scree
   const s = state.sharing
   const sw = { onText: t('shared'), offText: t('private') }
   const { playing, preview } = useVoicePreview()
-  const sample = t('voiceSample', { name: loc(state.profile.elder.addressAs, lang) })
+  const look = state.settings.avatar
+  // Each character introduces itself: the men by their own names, the women as Aashna.
+  const sampleFor = (option: AashnaLook) => {
+    const man = manOf(option)
+    return t('voiceSample', { name: loc(state.profile.elder.addressAs, lang), self: man ? loc(man.name, lang) : t('aashna') })
+  }
   const premium = state.settings.premium
   const phoneHasVoice = usePhoneHasVoice(lang)
   return (
@@ -220,45 +226,22 @@ export function SettingsScreen({ state, t, lang, back, onSwitchToFamily }: Scree
           ))}
         </div>
 
-        <h2 className="e-section">{t('voiceTitle')}</h2>
-        <div className="voice-pick" role="radiogroup" aria-label={t('voiceTitle')}>
-          {VOICE_OPTIONS.filter((v) => !(premium && v.id === 'phone')).map((v) => {
-            const on = state.settings.voice === v.id
-            const locked = v.plus && !premium
-            return (
-              <button
-                key={v.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                aria-disabled={locked}
-                className={`voice-opt${on ? ' on' : ''}${locked ? ' locked' : ''}${playing === v.id ? ' playing' : ''}`}
-                onClick={() => {
-                  // A locked voice can still be heard, so she knows what Premium would sound like.
-                  if (!locked) actions.setVoice(v.id)
-                  void preview(v.id, sample, lang)
-                }}
-              >
-                <span className="voice-text">
-                  <span className="voice-name">
-                    {loc(v.name, lang)}
-                    {locked && (
-                      <span className="plus-badge">
-                        <LockKeyhole size={13} strokeWidth={2.6} aria-hidden="true" />
-                        Premium
-                      </span>
-                    )}
-                  </span>
-                  <span className="voice-about">{t(v.about)}</span>
-                  {v.id === 'phone' && !phoneHasVoice && <span className="voice-warn">{t('phoneVoiceMissing', { lang: LANG_NAMES[lang].native })}</span>}
-                </span>
-                <span className="voice-play" aria-hidden="true">
-                  <Volume2 size={24} strokeWidth={2.3} />
-                </span>
-              </button>
-            )
-          })}
-        </div>
+        {/* Each picture comes with its own voice: picking a face picks the voice, and she hears it straight away. */}
+        <fieldset className="portrait-picker">
+          <legend className="e-section">{t('avatarTitle')}</legend>
+          <div className="portrait-options">
+            {AASHNA_LOOKS.map((option) => (
+              <label className={`portrait-option${playing === option ? ' playing' : ''}`} key={option}>
+                <input type="radio" name="aashna-look" value={option} checked={look === option}
+                  onChange={() => actions.setAvatar(option)} onClick={() => void preview(option, sampleFor(option), lang, premium)} />
+                <Aashna mood="idle" size={64} look={option} label="" />
+                <span>{loc(portraits[option].name, lang)}</span>
+                <Check size={15} className="portrait-selected" aria-hidden="true" />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {!premium && !phoneHasVoice && <p className="voice-warn">{t('phoneVoiceMissing', { lang: LANG_NAMES[lang].native })}</p>}
         <p className="voice-hint">{premium ? t('voiceHear') : `${t('voiceHear')} · ${t('plusLocked')}`}</p>
 
         <h2 className="e-section">{t('wakeTitle')}</h2>

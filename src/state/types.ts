@@ -1,9 +1,34 @@
 import type { VoiceId } from '../../api/_lib/contract'
 export const LANGS = ['en', 'hi', 'ta'] as const
 
-/** "phone" is the phone's own free voice; the others are Sarvam voices that come with Premium. */
-export type AashnaVoice = 'phone' | VoiceId
 export type Lang = (typeof LANGS)[number]
+
+export const AASHNA_LOOKS = ['braid', 'curls', 'bob', 'bun', 'ponytail', 'beta', 'karan'] as const
+export type AashnaLook = typeof AASHNA_LOOKS[number]
+
+/** Each picture is a character with a voice of its own, so the voice always matches the face and there is nothing
+    to choose: on Premium the character's own Sarvam voice, on Free the phone's own voice (a man's for Beta and Karan). */
+export const LOOK_VOICE = {
+  braid: 'roopa',
+  curls: 'ishita',
+  bob: 'ritu',
+  bun: 'shalini',
+  ponytail: 'suman',
+  beta: 'shubh',
+  karan: 'ratan',
+} as const satisfies Record<AashnaLook, VoiceId>
+
+/** The men. With one of their pictures the companion is that man instead of Aashna: he calls himself by his name
+    and speaks Hindi as a man. */
+export const MEN = {
+  beta: { name: { en: 'Beta', hi: 'बेटा', ta: 'பேட்டா' } },
+  karan: { name: { en: 'Karan', hi: 'करण', ta: 'கரண்' } },
+} as const satisfies Partial<Record<AashnaLook, { name: Localized }>>
+export type ManLook = keyof typeof MEN
+
+export function manOf(look: AashnaLook): (typeof MEN)[ManLook] | null {
+  return look in MEN ? MEN[look as ManLook] : null
+}
 
 /** Text that exists in one or more languages; `en` is the fallback. */
 export type Localized = Partial<Record<Lang, string>> & { en: string }
@@ -163,7 +188,8 @@ export interface AppState {
   events: ActivityEvent[]
   sharing: Sharing
   /** premium = Premium, paid for by the family. Without it the voice is always "phone". */
-  settings: { elderLang: Lang; textScale: 1 | 1.15; voice: AashnaVoice; premium: boolean }
+  /** premium: Sarvam listens and each character speaks in its own Sarvam voice (LOOK_VOICE). */
+  settings: { avatar: AashnaLook; elderLang: Lang; textScale: 1 | 1.15; premium: boolean }
   /** The local day the demo was last seeded for. */
   seededDay: string
 }

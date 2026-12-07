@@ -58,7 +58,7 @@ Or from this folder: `npx vercel` (preview) and `npx vercel --prod`.
 | Wristband: heart rate, steps, battery, falls | **Simulated** (`src/wearable/simulator.ts`) |
 | Talking to Aashna: tap, speak, she answers aloud with captions | Real (services below) |
 | Free (default): Chrome's own speech recognition (live captions) + the phone's own voice; Groq Whisper listens when the browser cannot | Real, costs nothing |
-| Premium: always Sarvam, for listening and for Aashna's voice (Roopa, Ishita or Ritu) | Real, paid per use |
+| Premium: always Sarvam, for listening and for the voice; each of the 7 pictures has its own (Aashna Roopa, Shruti Ishita, Hermina Ritu, Ana Shalini, Noor Suman, Beta Shubh, Karan Ratan) | Real, paid per use |
 | Hands-free: say "Hi Aashna" instead of tapping her (see below) | Real, works on the phone itself |
 | Asking Aashna to act: call someone, open a screen, "I took my tablet", change language, "doctor mode on" | Real (doctor mode opens the Doctor visit screen until phase 3) |
 | Emergency words ("बचाओ", "chest pain", "நெஞ்சு வலி", …) start Help at once, without waiting for the AI | Real |
@@ -88,7 +88,7 @@ On the laptop stage it can be switched on and off in the panel.
 | | Listens with | Speaks with | Replies | Cost per parent per day* |
 |---|---|---|---|---|
 | **Free** | Chrome's speech recognition (Google, free); Groq Whisper free tier if the browser has none | The phone's own voice (on Android: Google's voices, offline) | Groq free tier | ₹0 |
-| **Premium** | Sarvam Saaras, ₹30/hour, billed per second | Sarvam Bulbul: Roopa/Ishita ₹20 per 10,000 characters, Ritu ₹30 | Groq free tier | about ₹2–2.5 |
+| **Premium** | Sarvam Saaras, ₹30/hour, billed per second | Sarvam Bulbul: Ritu ₹30 per 10,000 characters, the other six voices ₹20 | Groq free tier | about ₹2–2.5 |
 
 \*About 15 exchanges and 5 spoken reminders a day. Premium keeps its bill down by sending only the speech (the silence
 before and after her sentence is cut on the phone), keeping replies to 25 words, and saving every sentence it has

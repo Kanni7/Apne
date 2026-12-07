@@ -3,7 +3,7 @@ import { useT } from '../i18n'
 import { useNow, useScreenAwake, useVisible } from '../shared/hooks'
 import { openAlert } from '../state/selectors'
 import { useAppState } from '../state/store'
-import type { Contact } from '../state/types'
+import { manOf, type Contact } from '../state/types'
 import { audioContext } from '../voice/audio'
 import { unlockPhoneVoice } from '../voice/phoneTts'
 import { learnNames } from '../voice/sayEnglish'
@@ -25,7 +25,7 @@ export type HandsFree = 'off' | 'listening' | 'touch' | 'blocked'
 export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }) {
   const state = useAppState()
   const lang = state.settings.elderLang
-  const t = useT(lang)
+  const t = useT(lang, !!manOf(state.settings.avatar))
   const now = useNow(15_000)
   const [route, setRoute] = useState<ElderRoute>('home')
   const [sosAt, setSosAt] = useState<number | null>(null)
