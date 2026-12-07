@@ -1,289 +1,184 @@
-/* Aashna: a warm, breathing marigold shape with a face. Eyes make her read as someone to talk to rather than an
-   abstract "AI orb", which matters for people who have never used a voice assistant. No mouth: lip-sync on a blob
-   looks uncanny, so speech shows as a pulse driven by the voice level instead.
-   Drawn on a 2D canvas (cheap enough for budget Android phones); pauses when the tab is hidden. */
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useId, useRef, type PointerEvent, type RefObject } from 'react'
+import { useAppState } from '../state/store'
+import { manOf, type AashnaLook } from '../state/types'
+import { portraits, HairDetail } from './portraits'
+import { HerminaFeatures } from './HerminaFeatures'
+import { ManFeatures } from './ManFeatures'
+import { ShrutiFeatures } from './ShrutiFeatures'
+import './Aashna.css'
 
 export type AashnaMood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'happy' | 'concerned'
-
-type RGB = [number, number, number]
-interface Look {
-  light: RGB
-  mid: RGB
-  deep: RGB
-  glow: RGB
-  /** shape wobble */
-  amp: number
-  /** wobble speed */
-  speed: number
-}
-
-const LOOKS: Record<AashnaMood, Look> = {
-  idle: { light: [255, 226, 168], mid: [242, 163, 52], deep: [210, 104, 44], glow: [245, 170, 70], amp: 0.035, speed: 0.6 },
-  listening: { light: [255, 232, 180], mid: [246, 172, 64], deep: [214, 112, 50], glow: [250, 186, 90], amp: 0.05, speed: 1.1 },
-  thinking: { light: [255, 224, 178], mid: [238, 154, 74], deep: [196, 96, 58], glow: [240, 160, 90], amp: 0.045, speed: 1.5 },
-  speaking: { light: [255, 230, 172], mid: [245, 168, 56], deep: [212, 108, 46], glow: [250, 180, 80], amp: 0.04, speed: 0.9 },
-  happy: { light: [255, 234, 176], mid: [247, 176, 62], deep: [216, 118, 50], glow: [252, 192, 96], amp: 0.045, speed: 0.8 },
-  concerned: { light: [255, 228, 208], mid: [242, 160, 112], deep: [206, 108, 74], glow: [244, 166, 120], amp: 0.03, speed: 0.5 },
-}
-
-const EYE: RGB = [58, 36, 24]
 
 interface Props {
   mood: AashnaMood
   size: number
-  /** 0..1 loudness of the mic (listening) or of her voice (speaking); read every frame. */
+  look?: AashnaLook
   level?: RefObject<number>
   onPress?: () => void
   label: string
 }
 
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k
-const mix = (a: RGB, b: RGB, k: number): RGB => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]
-const rgba = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`
+const FACE = 'M50 85 C49 54 69 31 100 31 C133 31 152 55 150 88 L147 108 C144 129 124 149 102 150 C80 151 56 135 52 111 Z'
+// Beta and Karan: a squarer jaw, a thicker neck, broader shoulders.
+const KARAN_FACE = 'M53 83 C52 49 72 30 100 30 C128 30 148 49 147 83 L143 107 Q140 127 123 142 Q113 151 100 152 Q87 151 77 142 Q60 127 57 107Z'
+const MAN_FACE = 'M51 84 C50 50 71 30 100 30 C129 30 150 50 149 84 L147 110 C145 131 125 149 100 150 C75 149 55 131 53 110 Z'
+const MAN_NECK = 'M84 132 L116 132 Q115 147 123 152 Q114 164 100 166 Q86 164 77 152 Q85 147 84 132Z'
+const MAN_SHOULDERS = 'M18 199 Q24 158 76 151 L124 151 Q176 158 182 199Z'
 
-export function Aashna({ mood, size, level, onPress, label }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const moodRef = useRef(mood)
+export function Aashna({ mood, size, level, onPress, label, look }: Props) {
+  const saved = useAppState().settings.avatar
+  const style = look ?? saved ?? 'braid'
+  const shruti = style === 'curls'
+  const hermina = style === 'bob'
+  const karan = style === 'karan'
+  const man = !!manOf(style)
+  const darkHair = shruti || hermina || man
+  const art = portraits[style]
+  const id = useId()
+  const paint = (name: string) => `url(#${id}-${name})`
+  const portrait = useRef<SVGSVGElement>(null)
+  const happy = mood === 'happy'
+  const worried = mood === 'concerned'
+
+  function follow(event: PointerEvent<SVGSVGElement>) {
+    if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const box = event.currentTarget.getBoundingClientRect()
+    const dx = (event.clientX - box.left) / box.width - 0.5
+    const dy = (event.clientY - box.top) / box.height - 0.5
+    event.currentTarget.style.setProperty('--look-x', dx * 5 + 'px')
+    event.currentTarget.style.setProperty('--look-y', dy * 4 + 'px')
+  }
+
+  function resetLook() {
+    portrait.current?.style.removeProperty('--look-x')
+    portrait.current?.style.removeProperty('--look-y')
+  }
+
+  // Only voice-active portraits sample the audio meter. Other instances animate with CSS.
   useEffect(() => {
-    moodRef.current = mood
-  }, [mood])
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    canvas.width = size * dpr
-    canvas.height = size * dpr
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    const start = performance.now()
-    let raf = 0
-    let last = start
-    const cur: Look = { ...LOOKS.idle, light: [...LOOKS.idle.light], mid: [...LOOKS.idle.mid], deep: [...LOOKS.idle.deep], glow: [...LOOKS.idle.glow] }
-    let lv = 0
-    let happy = 0
-    let worried = 0
-    let eyeX = 0
-    let eyeY = 0
-    let lookX = 0
-    let lookY = 0
-    let nextLook = 2
-    let nextBlink = 1.5 + Math.random() * 3
-    let blinkAt = -1
-    const ripples: number[] = []
-    let rippleClock = 0
-
-    const draw = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000)
-      last = now
-      const t = ((now - start) / 1000) * (reduced ? 0.4 : 1)
-      const m = moodRef.current
-      const target = LOOKS[m]
-      const k = 1 - Math.pow(0.02, dt)
-      cur.light = mix(cur.light, target.light, k)
-      cur.mid = mix(cur.mid, target.mid, k)
-      cur.deep = mix(cur.deep, target.deep, k)
-      cur.glow = mix(cur.glow, target.glow, k)
-      cur.amp = lerp(cur.amp, target.amp, k)
-      cur.speed = lerp(cur.speed, target.speed, k)
-      const lvTarget = m === 'listening' || m === 'speaking' ? Math.min(1, Math.max(0, level?.current ?? 0)) : 0
-      lv = lerp(lv, lvTarget, 1 - Math.pow(0.0005, dt))
-      happy = lerp(happy, m === 'happy' ? 1 : 0, k)
-      worried = lerp(worried, m === 'concerned' ? 1 : 0, k)
-
-      // where the eyes look
-      if (m === 'thinking') {
-        lookX = 0.07
-        lookY = -0.07
-      } else if (m === 'listening' || m === 'speaking' || m === 'concerned') {
-        lookX = 0
-        lookY = 0
-      } else if (t > nextLook) {
-        lookX = (Math.random() - 0.5) * 0.08
-        lookY = (Math.random() - 0.5) * 0.04
-        nextLook = t + 2 + Math.random() * 3
-      }
-      eyeX = lerp(eyeX, lookX, 1 - Math.pow(0.001, dt))
-      eyeY = lerp(eyeY, lookY, 1 - Math.pow(0.001, dt))
-
-      // blink
-      if (t > nextBlink && blinkAt < 0) blinkAt = t
-      let open = 1
-      if (blinkAt >= 0) {
-        const p = (t - blinkAt) / 0.16
-        if (p >= 1) {
-          blinkAt = -1
-          nextBlink = t + 2.5 + Math.random() * 3.5
-        } else open = 1 - Math.sin(Math.PI * p) * 0.92
-      }
-
-      const W = size * dpr
-      const c = W / 2
-      const breathe = 1 + Math.sin(t * 1.3) * 0.022
-      const R = W * 0.3 * breathe * (1 + lv * 0.09)
-      ctx.clearRect(0, 0, W, W)
-
-      // glow
-      const glow = ctx.createRadialGradient(c, c, R * 0.55, c, c, R * 1.62)
-      glow.addColorStop(0, rgba(cur.glow, 0.42 + lv * 0.2))
-      glow.addColorStop(1, rgba(cur.glow, 0))
-      ctx.fillStyle = glow
-      ctx.fillRect(0, 0, W, W)
-
-      // listening ripples
-      if (m === 'listening' && !reduced) {
-        rippleClock += dt * (0.9 + lv * 2.2)
-        if (rippleClock > 0.55) {
-          ripples.push(0)
-          rippleClock = 0
-        }
-      }
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        ripples[i] += dt * 0.7
-        if (ripples[i] >= 1) {
-          ripples.splice(i, 1)
-          continue
-        }
-        const p = ripples[i]
-        ctx.beginPath()
-        ctx.arc(c, c, R * (1.02 + p * 0.6), 0, Math.PI * 2)
-        ctx.strokeStyle = rgba(cur.mid, (1 - p) * 0.35)
-        ctx.lineWidth = W * 0.006
-        ctx.stroke()
-      }
-
-      const amp = cur.amp + lv * 0.11
-      const sp = cur.speed
-      const shape = (radius: number, phase: number) => {
-        const n = 72
-        const pts: [number, number][] = []
-        for (let i = 0; i < n; i++) {
-          const a = (i / n) * Math.PI * 2
-          const wob =
-            0.55 * Math.sin(2 * a + t * sp * 0.9 + phase) +
-            0.35 * Math.sin(3 * a - t * sp * 1.3 + phase * 2.1) +
-            0.22 * Math.sin(5 * a + t * sp * 1.7 + phase * 0.7) +
-            lv * 0.5 * Math.sin(7 * a + t * 9)
-          const r = radius * (1 + amp * wob)
-          pts.push([c + Math.cos(a) * r, c + Math.sin(a) * r * 0.98 + radius * 0.02])
-        }
-        ctx.beginPath()
-        const mid = (p: [number, number], q: [number, number]): [number, number] => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
-        const first = mid(pts[n - 1], pts[0])
-        ctx.moveTo(first[0], first[1])
-        for (let i = 0; i < n; i++) {
-          const p = pts[i]
-          const q = mid(p, pts[(i + 1) % n])
-          ctx.quadraticCurveTo(p[0], p[1], q[0], q[1])
-        }
-        ctx.closePath()
-      }
-
-      // back layer for depth
-      shape(R * 1.035, 2.4)
-      ctx.fillStyle = rgba(cur.deep, 0.45)
-      ctx.fill()
-
-      // body
-      shape(R, 0)
-      const body = ctx.createRadialGradient(c - R * 0.32, c - R * 0.38, R * 0.05, c, c, R * 1.18)
-      body.addColorStop(0, rgba(cur.light))
-      body.addColorStop(0.55, rgba(cur.mid))
-      body.addColorStop(1, rgba(cur.deep))
-      ctx.fillStyle = body
-      ctx.fill()
-
-      // soft highlight
-      ctx.save()
-      ctx.translate(c - R * 0.34, c - R * 0.46)
-      ctx.rotate(-0.55)
-      const hl = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.32)
-      hl.addColorStop(0, 'rgba(255,255,255,0.55)')
-      hl.addColorStop(1, 'rgba(255,255,255,0)')
-      ctx.scale(1.4, 0.75)
-      ctx.fillStyle = hl
-      ctx.beginPath()
-      ctx.arc(0, 0, R * 0.32, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.restore()
-
-      // cheeks
-      const cheekA = 0.16 + happy * 0.14 - worried * 0.1
-      for (const sx of [-1, 1]) {
-        const cx = c + sx * R * 0.5 + eyeX * R
-        const cy = c + R * 0.2 + eyeY * R
-        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.16)
-        g.addColorStop(0, `rgba(226,92,70,${Math.max(0, cheekA)})`)
-        g.addColorStop(1, 'rgba(226,92,70,0)')
-        ctx.fillStyle = g
-        ctx.fillRect(cx - R * 0.2, cy - R * 0.2, R * 0.4, R * 0.4)
-      }
-
-      // eyes
-      const ey = c - R * 0.04 + eyeY * R
-      for (const sx of [-1, 1]) {
-        const ex = c + sx * R * 0.27 + eyeX * R
-        ctx.fillStyle = rgba(EYE)
-        ctx.strokeStyle = rgba(EYE)
-        if (happy > 0.5) {
-          // smiling eyes: ∩
-          ctx.lineWidth = R * 0.075
-          ctx.lineCap = 'round'
-          ctx.beginPath()
-          ctx.arc(ex, ey + R * 0.05, R * 0.085, Math.PI * 1.12, Math.PI * 1.88)
-          ctx.stroke()
-        } else {
-          const h = R * (0.155 + lv * 0.02 + worried * 0.02) * open * (1 - happy * 0.6)
-          ctx.beginPath()
-          ctx.ellipse(ex, ey, R * 0.075, Math.max(R * 0.012, h), 0, 0, Math.PI * 2)
-          ctx.fill()
-          // catch-light
-          if (open > 0.6) {
-            ctx.fillStyle = 'rgba(255,255,255,0.85)'
-            ctx.beginPath()
-            ctx.arc(ex + R * 0.022, ey - h * 0.42, R * 0.022, 0, Math.PI * 2)
-            ctx.fill()
-          }
-        }
-      }
-
-      // thinking: three dots circling
-      if (m === 'thinking') {
-        for (let i = 0; i < 3; i++) {
-          const a = t * 1.8 - i * 0.45 - Math.PI / 2
-          ctx.fillStyle = rgba(cur.deep, 0.75 - i * 0.2)
-          ctx.beginPath()
-          ctx.arc(c + Math.cos(a) * R * 1.3, c + Math.sin(a) * R * 1.3, W * (0.016 - i * 0.003), 0, Math.PI * 2)
-          ctx.fill()
-        }
-      }
-
-      raf = requestAnimationFrame(draw)
+    const svg = portrait.current
+    if (!svg || !level || (mood !== 'speaking' && mood !== 'listening')) return
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let frame = 0
+    let amplitude = 0
+    const draw = () => {
+      amplitude += (Math.min(1, Math.max(0, level.current)) - amplitude) * 0.25
+      svg.style.setProperty('--voice', amplitude.toFixed(3))
+      frame = requestAnimationFrame(draw)
     }
-
-    const onVis = () => {
-      cancelAnimationFrame(raf)
-      if (!document.hidden) {
-        last = performance.now()
-        raf = requestAnimationFrame(draw)
-      }
+    const sync = () => {
+      cancelAnimationFrame(frame)
+      if (!media.matches && !document.hidden) frame = requestAnimationFrame(draw)
+      else svg.style.removeProperty('--voice')
     }
-    raf = requestAnimationFrame(draw)
-    document.addEventListener('visibilitychange', onVis)
+    sync()
+    media.addEventListener('change', sync)
+    document.addEventListener('visibilitychange', sync)
     return () => {
-      cancelAnimationFrame(raf)
-      document.removeEventListener('visibilitychange', onVis)
+      cancelAnimationFrame(frame)
+      media.removeEventListener('change', sync)
+      document.removeEventListener('visibilitychange', sync)
+      svg.style.removeProperty('--voice')
     }
-  }, [size, level])
+  }, [level, mood])
 
-  const canvas = <canvas ref={canvasRef} style={{ width: size, height: size, display: 'block' }} aria-hidden="true" />
-  if (!onPress) return <div style={{ width: size, height: size }}>{canvas}</div>
-  return (
-    <button type="button" className="aashna-btn" onClick={onPress} aria-label={label} style={{ width: size, height: size, borderRadius: '50%' }}>
-      {canvas}
-    </button>
+  const face = (
+    <svg ref={portrait} className="aashna-portrait" data-mood={mood} viewBox="0 0 200 200"
+      width={size} height={size} aria-hidden="true" onPointerMove={follow} onPointerLeave={resetLook}>
+      <defs>
+        <radialGradient id={id + '-paper'} cx="35%" cy="28%" r="80%">
+          <stop stopColor={art.paper[0]}/><stop offset="1" stopColor={art.paper[1]}/>
+        </radialGradient>
+        <radialGradient id={id + '-skin'} cx="42%" cy="39%" r="70%">
+          <stop stopColor={art.skin[0]}/><stop offset=".68" stopColor={art.skin[1]}/><stop offset="1" stopColor={art.skin[2]}/>
+        </radialGradient>
+        <linearGradient id={id + '-hair'} x2=".65" y2="1">
+          <stop stopColor={darkHair ? "#494044" : "#634039"}/><stop offset=".48" stopColor={darkHair ? "#242126" : "#382627"}/><stop offset="1" stopColor="#231b20"/>
+        </linearGradient>
+        <radialGradient id={id + '-cheek'}>
+          <stop stopColor="#d66d69" stopOpacity=".64"/><stop offset="1" stopColor="#d66d69" stopOpacity="0"/>
+        </radialGradient>
+        {shruti && <pattern id={id + '-fabric'} width="14" height="14" patternUnits="userSpaceOnUse">
+          <rect width="14" height="14" fill={art.kurta}/>
+          <path d="M7 1 L13 7 7 13 1 7Z" fill="none" stroke={art.trim} strokeWidth="1.7" strokeDasharray="2.1 1.7"/>
+        </pattern>}
+        {hermina && <pattern id={id + '-fabric'} width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(7)">
+          <rect width="16" height="16" fill={art.kurta}/>
+          <path d="M4 0 V16 M0 4 H16" stroke="#484347" strokeWidth="4" opacity=".76"/>
+          <path d="M10 0 V16 M0 10 H16" stroke="#817068" strokeWidth="1.5"/>
+          <path d="M13 0 V16 M0 13 H16" stroke="#a37864" strokeWidth=".9"/>
+        </pattern>}
+        <clipPath id={id + '-crop'}><circle cx="100" cy="99" r="88"/></clipPath>
+      </defs>
+      <circle className="aashna-halo" cx="100" cy="99" r="91" fill="none" stroke="#cc893e" strokeWidth="2"/>
+      <g clipPath={paint('crop')}>
+        <circle cx="100" cy="99" r="88" fill={paint('paper')}/>
+        {/* Hair behind the ears and the cotton kurta neckline. */}
+        <path d={art.back} fill={paint('hair')}/>
+        <path d={man ? MAN_SHOULDERS : 'M25 199 Q30 160 77 153 L122 153 Q168 158 178 199Z'} fill={karan ? art.skin[1] : shruti || hermina ? paint('fabric') : art.kurta}/>
+        <path d={man ? MAN_NECK : 'M85 134 L114 134 Q111 149 122 154 Q120 167 100 177 Q80 169 77 154 Q88 150 85 134Z'} fill={art.neck}/>
+        {karan ? <g>
+          <path d="M55 157 L78 151 Q83 165 100 167 Q117 165 122 151 L145 157 Q140 181 151 199 H49 Q60 181 55 157Z" fill={art.kurta}/>
+          <g fill="none" stroke={art.trim} strokeLinecap="round">
+            <path d="M80 152 Q99 181 120 152" strokeWidth="1"/>
+            <path d="M80 153 Q87 175 100 184 Q113 175 120 153" strokeWidth="1.2"/>
+          </g>
+          <rect x="98.8" y="182.8" width="2.4" height="3.5" rx=".8" fill={art.trim}/>
+        </g> : man ? <g>
+          {/* A band collar and a buttoned placket. */}
+          <path d="M76 151 Q86 163 99 165 L99 174 Q84 171 74 159Z M124 151 Q114 163 101 165 L101 174 Q116 171 126 159Z" fill={art.trim}/>
+          <path d="M100 174 V199" stroke={art.trim} strokeWidth="1.6"/>
+          <g fill={art.trim}><circle cx="103.5" cy="182" r="1.9"/><circle cx="103.5" cy="192" r="1.9"/></g>
+        </g> : hermina ? <g>
+          <path d="M77 154 Q100 173 123 154 L119 193 H83Z" fill="#252529"/>
+          <path d="M76 151 L88 175 L83 190 L65 159Z M124 151 L112 175 L117 190 L135 159Z" fill={paint('fabric')} stroke="#74685e" strokeWidth="1"/>
+        </g> : <>
+        <path d="M77 154 Q80 167 100 177 Q120 169 123 154" fill="none" stroke={art.trim} strokeWidth="3.5"/>
+        <path d="M100 179 V191" stroke={art.trim} strokeWidth="2"/>
+        </>}
+        <g className="aashna-head">
+          <g fill={art.ear}><ellipse cx="50" cy="99" rx="10" ry="14"/><ellipse cx="150" cy="99" rx="10" ry="14"/></g>
+          {!shruti && !hermina && !man && <g fill="#f7c65c" stroke="#aa6b35" strokeWidth="1"><circle cx="47" cy="109" r="3.6"/><circle cx="154" cy="109" r="3.6"/></g>}
+          <path d={shruti ? 'M51 83 C51 49 71 29 100 29 C129 29 149 49 149 83 L146 103 C143 127 117 151 100 151 C83 151 57 127 54 103Z' : hermina ? 'M51 83 C51 48 72 30 100 30 C128 30 149 48 149 83 L146 107 Q142 128 117 145 Q100 155 83 145 Q58 128 54 107Z' : karan ? KARAN_FACE : man ? MAN_FACE : FACE} fill={paint('skin')}/>
+          {shruti ? <ShrutiFeatures id={id} mood={mood}/> : hermina ? <HerminaFeatures mood={mood}/> : man ? <ManFeatures id={id} mood={mood} karan={karan}/> : <g className="aashna-features">
+            <ellipse cx="69" cy="113" rx="13" ry="8" fill={paint('cheek')}/>
+            <ellipse cx="133" cy="113" rx="13" ry="8" fill={paint('cheek')}/>
+            <circle cx="101" cy="77" r="2.8" fill="#9f3b3b"/>
+            <g stroke="#49302c" strokeWidth="3.3" strokeLinecap="round" fill="none">
+              <path d={worried ? 'M66 86 Q76 85 84 79' : 'M65 84 Q74 77 84 81'}/>
+              <path d={worried ? 'M116 79 Q124 85 135 86' : 'M117 81 Q127 77 136 84'}/>
+            </g>
+            {[76, 125].map(x => (
+              <g key={x} transform={`translate(${x} 96)`}>
+                <g className="aashna-eye">
+                  <ellipse rx="9.5" ry={happy ? 9 : 10} fill="#fff0db"/>
+                  <g className="aashna-iris">
+                    <ellipse rx="6.8" ry={happy ? 8 : 9} fill="#694331"/>
+                    <ellipse rx="4.5" ry="6" fill="#2b2021"/>
+                    <circle cx="-2.4" cy="-3.5" r="2.4" fill="#fff9ea"/>
+                  </g>
+                  <path d="M-10 0 C-9 -10 3 -14 10 -3" fill="none" stroke="#382727" strokeWidth="2.6" strokeLinecap="round"/>
+                </g>
+              </g>
+            ))}
+            <path d="M98 101 Q98 107 96 110 Q99 113 104 111" fill="none" stroke="#b97a56" strokeWidth="1.9" strokeLinecap="round"/>
+            {worried ? <path d="M89 126 Q100 118 111 124" fill="none" stroke="#85473e" strokeWidth="3" strokeLinecap="round"/> :
+              <g className="aashna-mouth">
+                <path d={happy ? 'M80 121 Q100 129 121 119 Q117 138 101 139 Q88 138 80 121Z' : 'M84 121 Q100 127 117 120 Q110 133 100 133 Q90 132 84 121Z'} fill="#86423d"/>
+                <path d={happy ? 'M84 123 Q101 129 117 122 Q103 135 84 123Z' : 'M88 123 Q101 127 113 122 Q102 130 88 123Z'} fill="#fff4df"/>
+              </g>}
+          </g>}
+          <path d={art.fringe} fill={paint('hair')}/>
+          <path d={art.strands} fill="none" stroke={darkHair ? "#786a68" : "#986956"} strokeWidth="2" strokeLinecap="round" opacity=".55"/>
+          <HairDetail look={style} hair={paint('hair')}/>
+        </g>
+      </g>
+    </svg>
   )
+
+  return onPress ? (
+    <button type="button" className="aashna-btn" onClick={onPress} aria-label={label} style={{ width: size, height: size, borderRadius: '50%' }}>
+      {face}
+    </button>
+  ) : <div style={{ width: size, height: size }} role={label ? 'img' : undefined} aria-label={label || undefined}>{face}</div>
 }

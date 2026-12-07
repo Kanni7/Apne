@@ -734,88 +734,14 @@
   font-size: var(--fs-xs);
 }
 
-.voice-pick {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.voice-opt {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 76px;
-  padding: 12px 14px 12px 18px;
-  text-align: left;
-  border-radius: var(--r-m);
-  background: var(--card);
-  border: 2px solid var(--line);
-  box-shadow: var(--shadow-1);
-}
-.voice-opt.on {
-  border: 3px solid var(--marigold);
-  background: #fff4de;
-}
-.voice-opt.locked .voice-name,
-.voice-opt.locked .voice-about {
-  opacity: 0.62;
-}
-.plus-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: 8px;
-  padding: 2px 8px;
-  vertical-align: 3px;
-  border-radius: 99px;
-  background: var(--plum-soft);
-  color: var(--plum);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
 .voice-warn {
-  margin-top: 4px;
+  margin: 10px 2px 0;
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--amber);
 }
-.voice-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.voice-name {
-  font-size: var(--fs-m);
-  font-weight: 800;
-}
-.voice-about {
-  font-size: var(--fs-xs);
-  color: var(--ink-2);
-}
-.voice-play {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  color: var(--marigold-deep);
-  background: var(--marigold-soft);
-}
-.voice-opt.playing .voice-play {
-  color: #fff;
-  background: var(--marigold);
-  animation: voice-pulse 0.9s ease-in-out infinite alternate;
-}
-@keyframes voice-pulse {
-  to {
-    transform: scale(1.1);
-  }
-}
 .voice-hint {
-  margin: -2px 2px 0;
+  margin: 8px 2px 0;
   font-size: var(--fs-xs);
   color: var(--ink-3);
 }
@@ -1168,3 +1094,22 @@
   font-size: var(--fs-xs);
   opacity: 0.85;
 }
+
+.portrait-picker { min-width: 0; border: 0; margin: 0; padding: 0; }
+.portrait-picker legend { padding: 0; }
+.portrait-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; }
+.portrait-option {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  gap: 4px; padding: 8px 4px; color: var(--ink); background: var(--card);
+  border: 2px solid var(--line); border-radius: var(--r-s); text-align: center;
+  font-weight: 700; line-height: 1.25; cursor: pointer; overflow-wrap: anywhere;
+}
+.portrait-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.portrait-option:has(input:checked) { border-color: var(--terracotta); background: var(--terracotta-soft); }
+.portrait-option:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.portrait-selected { display: none; position: absolute; top: 4px; right: 4px; color: var(--ink); }
+.portrait-option:has(input:checked) .portrait-selected { display: block; }
+/* Her sample is playing: the picture breathes until it ends. */
+.portrait-option.playing { border-color: var(--marigold); animation: portrait-pulse .9s ease-in-out infinite alternate; }
+@keyframes portrait-pulse { to { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .portrait-option.playing { animation: none; } }

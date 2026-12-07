@@ -5,10 +5,10 @@
    (Free) or Sarvam (Premium), and Aashna answers only if her name is really in them.
    Emergency words trigger Help at once, without waiting for the AI. */
 import { useEffect, useRef, useState } from 'react'
-import { DEFAULT_VOICE, type Action, type ChatTurn, type Screen } from '../../api/_lib/contract'
+import type { Action, ChatTurn, Screen } from '../../api/_lib/contract'
 import { translate, type StringKey } from '../i18n'
 import { actions, getState } from '../state/store'
-import type { Lang } from '../state/types'
+import { LOOK_VOICE, manOf, type Lang } from '../state/types'
 import { audioContext } from './audio'
 import { BrowserSttUnavailable, browserSttUsable, listenInBrowser } from './browserStt'
 import { ApiFailure, chat, transcribe } from './client'
@@ -53,19 +53,19 @@ function errorKey(e: unknown): StringKey {
   return 'aiError'
 }
 
-/** Speak a sentence: Premium in her Sarvam voice, Free in the phone's own voice. If the Sarvam voice cannot be
+/** Speak a sentence: Premium in the character's own Sarvam voice, Free in the phone's own voice. If the Sarvam voice cannot be
     reached at all, the phone's voice says it rather than leaving her with silence. The phone's Hindi and Tamil
     voices get medicine names spelled in their own letters, so they say them as English words (sayEnglish.ts). */
 async function voiceOut(text: string, lang: Lang, onLevel: (l: number) => void): Promise<Playback | null> {
   const { settings } = getState()
   if (engines(settings, false).speak === 'sarvam') {
     try {
-      return await play(await speakCached(text, lang, settings.voice === 'phone' ? DEFAULT_VOICE : settings.voice), onLevel)
+      return await play(await speakCached(text, lang, LOOK_VOICE[settings.avatar]), onLevel)
     } catch (e) {
       console.warn('[aashna] Sarvam voice failed, using the phone voice:', (e as Error).message)
     }
   }
-  return phoneTtsAvailable() ? sayOnPhone(await forPhoneVoice(text, lang), lang, onLevel) : null
+  return phoneTtsAvailable() ? sayOnPhone(await forPhoneVoice(text, lang), lang, onLevel, settings.avatar) : null
 }
 
 export function useConversation(handlers: ConversationHandlers) {
@@ -181,7 +181,7 @@ export function useConversation(handlers: ConversationHandlers) {
     let action: Action | null
     if (soundsLikeEmergency(heard)) {
       action = { type: 'sos' }
-      reply = translate(lang, 'sosVoice')
+      reply = translate(lang, 'sosVoice', undefined, !!manOf(state.settings.avatar))
     } else {
       try {
         const res = await chat({ text: heard, lang, history: history.current, context: buildChatContext(state, lang, new Date()) })

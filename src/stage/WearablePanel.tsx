@@ -2,7 +2,6 @@ import { Bluetooth, BluetoothOff, HeartPulse, PersonStanding, RotateCcw } from '
 import { LANG_NAMES } from '../i18n'
 import { actions, useAppState } from '../state/store'
 import { LANGS } from '../state/types'
-import { VOICE_OPTIONS } from '../voice/voices'
 import { useWake, wakeActions } from '../voice/wakeStore'
 import { simulator } from '../wearable/simulator'
 
@@ -10,7 +9,7 @@ import { simulator } from '../wearable/simulator'
 export function WearablePanel() {
   const state = useAppState()
   const w = state.wearable
-  const { premium, voice } = state.settings
+  const { premium } = state.settings
   const busy = !!state.fallCheck || state.alerts.some((a) => a.status !== 'resolved')
   const wake = useWake()
   return (
@@ -25,16 +24,7 @@ export function WearablePanel() {
             Premium
           </button>
         </div>
-        {premium && (
-          <div className="panel-seg" role="radiogroup" aria-label="Voice">
-            {VOICE_OPTIONS.filter((v) => v.plus).map((v) => (
-              <button key={v.id} type="button" role="radio" aria-checked={voice === v.id} className={voice === v.id ? 'on' : ''} onClick={() => actions.setVoice(v.id)}>
-                {v.name.en}
-              </button>
-            ))}
-          </div>
-        )}
-        <p className="panel-note">{premium ? 'Sarvam speech recognition and voice' : "Chrome speech recognition, the phone's own voice"}</p>
+        <p className="panel-note">{premium ? "Sarvam speech recognition, each character's own Sarvam voice" : "Chrome speech recognition, the phone's own voice"}</p>
       </section>
 
       <section className="panel-card">

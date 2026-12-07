@@ -1,0 +1,25 @@
+.aashna-portrait { display: block; max-width: 100%; }
+.aashna-head { transform-origin: 100px 145px; transition: transform .4s ease; }
+.aashna-features, .aashna-iris {
+  transform: translate(var(--look-x, 0px), var(--look-y, 0px));
+  transition: transform .18s ease-out;
+}
+.aashna-eye { animation: aashna-blink 5.1s infinite; }
+.aashna-mouth { transform-origin: 100px 122px; }
+.aashna-halo { opacity: .18; transform-origin: 100px 99px; }
+.aashna-portrait[data-mood='listening'] .aashna-head { transform: rotate(-3deg); }
+.aashna-portrait[data-mood='listening'] .aashna-halo {
+  opacity: .72;
+  transform: scale(calc(1.01 + var(--voice, 0) * .065));
+}
+.aashna-portrait[data-mood='thinking'] { --look-x: 1.4px; --look-y: -1.5px; }
+.aashna-portrait[data-mood='thinking'] .aashna-head { transform: rotate(4deg); }
+.aashna-portrait[data-mood='speaking'] .aashna-mouth { transform: scaleY(calc(1.1 + var(--voice, 0) * .9)); }
+@keyframes aashna-blink {
+  0%, 46%, 50%, 100% { transform: scaleY(1); }
+  48% { transform: scaleY(.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aashna-eye { animation: none; }
+  .aashna-head, .aashna-features, .aashna-iris { transition: none; }
+}

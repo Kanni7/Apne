@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { ChatContext } from '../../api/_lib/contract'
+import { DEFAULT_VOICE, VOICE_IDS, type ChatContext } from '../../api/_lib/contract'
 import { buildSystemPrompt, tidyReply, toAction } from '../../api/_lib/prompt'
 import { createSampleState } from '../state/sample'
+import { AASHNA_LOOKS, LOOK_VOICE } from '../state/types'
 import { buildChatContext, keytermsFor, slotToMark } from './context'
 import { soundsLikeEmergency } from './emergency'
 import { engines } from './engines'
-import { pickVoice } from './phoneTts'
+import { translate } from '../i18n'
+import { pickVoice, pitchFor, rankVoices, voicesForMan } from './phoneTts'
 import { createVad } from './vad'
 import { downsample, encodeWav, speechSpan } from './wav'
 
@@ -38,6 +40,17 @@ describe('chat context', () => {
     expect(p).toContain('मैं सुन रही हूँ')
     expect(p).toContain('Shelcal 500')
     expect(p).toContain('Next medicine:')
+  })
+
+  it('speaks Hindi as a man when the family picked Beta or Karan', () => {
+    const karan = buildChatContext({ ...state, settings: { ...state.settings, avatar: 'karan' } }, 'hi', now)
+    expect(karan.companion).toEqual({ name: 'करण', man: true })
+    const p = buildSystemPrompt('hi', karan)
+    expect(p).toContain('You are करण')
+    expect(p).toContain('मैं सुन रहा हूँ')
+    expect(p).not.toContain('मैं सुन रही हूँ')
+    expect(buildSystemPrompt('hi', { ...ctx, companion: undefined })).toContain('You are Aashna')
+    expect(keytermsFor({ ...state, settings: { ...state.settings, avatar: 'beta' } }, 'hi')).toContain('बेटा')
   })
 
   it('gives the recogniser names to listen for, within Sarvam’s limit', () => {
@@ -147,16 +160,21 @@ describe('end-of-speech detection', () => {
 })
 
 describe('Free and Premium', () => {
-  const base = { elderLang: 'hi' as const, textScale: 1 as const }
+  const base = { avatar: 'braid' as const, elderLang: 'hi' as const, textScale: 1 as const }
   it('free: the browser listens and the phone speaks', () => {
-    expect(engines({ ...base, premium: false, voice: 'phone' }, true)).toEqual({ listen: 'browser', speak: 'phone' })
+    expect(engines({ ...base, premium: false }, true)).toEqual({ listen: 'browser', speak: 'phone' })
   })
   it('free without browser recognition: free Groq Whisper listens', () => {
-    expect(engines({ ...base, premium: false, voice: 'phone' }, false)).toEqual({ listen: 'whisper', speak: 'phone' })
+    expect(engines({ ...base, premium: false }, false)).toEqual({ listen: 'whisper', speak: 'phone' })
   })
   it('Premium: always Sarvam, for listening and speaking', () => {
-    expect(engines({ ...base, premium: true, voice: 'roopa' }, true)).toEqual({ listen: 'sarvam', speak: 'sarvam' })
-    expect(engines({ ...base, premium: true, voice: 'phone' }, true)).toEqual({ listen: 'sarvam', speak: 'sarvam' })
+    expect(engines({ ...base, premium: true }, true)).toEqual({ listen: 'sarvam', speak: 'sarvam' })
+  })
+  it('gives every picture a Sarvam voice of its own, a man’s for each man', () => {
+    expect(new Set(AASHNA_LOOKS.map((l) => LOOK_VOICE[l])).size).toBe(AASHNA_LOOKS.length)
+    for (const l of AASHNA_LOOKS) expect(VOICE_IDS).toContain(LOOK_VOICE[l])
+    expect([LOOK_VOICE.beta, LOOK_VOICE.karan]).toEqual(['shubh', 'ratan'])
+    expect(LOOK_VOICE.braid).toBe(DEFAULT_VOICE)
   })
 })
 
@@ -174,6 +192,35 @@ describe('choosing the phone voice', () => {
     expect(pickVoice(edge, 'hi')?.name).toContain('स्वरा')
     expect(pickVoice(edge, 'ta')?.name).toContain('பல்லவி')
     expect(pickVoice([v('English India', 'en-IN')], 'ta')).toBeNull()
+  })
+})
+
+describe('a man’s phone voice for Beta and Karan', () => {
+  const v = (name: string, lang: string, localService = true) => ({ name, lang, localService })
+  const edge = [v('Microsoft मधुर Online (Natural) - Hindi (India)', 'hi-IN', false), v('Microsoft स्वरा Online (Natural) - Hindi (India)', 'hi-IN', false), v('Microsoft வள்ளுவர் Online (Natural) - Tamil (India)', 'ta-IN', false), v('Microsoft பல்லவி Online (Natural) - Tamil (India)', 'ta-IN', false), v('Microsoft Hemant - Hindi (India)', 'hi-IN')]
+  it('prefers the men', () => {
+    expect(pickVoice(edge, 'hi', true)?.name).toMatch(/Hemant|मधुर/)
+    expect(pickVoice(edge, 'ta', true)?.name).toContain('வள்ளுவர்')
+    expect(rankVoices(edge, 'hi', true).at(-1)?.name).toContain('स्वरा')
+  })
+  it('gives Karan the second man’s voice, so the two sound different', () => {
+    const ranked = rankVoices(edge, 'hi', true)
+    expect(voicesForMan(ranked, 'beta')[0]).toBe(ranked[0])
+    expect(voicesForMan(ranked, 'karan')[0]).toBe(ranked[1])
+    // Only one man's voice in Tamil: both use it
+    const tamil = rankVoices(edge, 'ta', true)
+    expect(voicesForMan(tamil, 'karan')[0].name).toContain('வள்ளுவர்')
+  })
+  it('speaks lower where the phone has no man’s voice', () => {
+    expect(pitchFor('braid', null)).toBeGreaterThan(1)
+    expect(pitchFor('beta', v('Microsoft Hemant - Hindi (India)', 'hi-IN'))).toBe(1)
+    expect(pitchFor('beta', v('Hindi India', 'hi-IN'))).toBeLessThan(1)
+    expect(pitchFor('karan', v('Hindi India', 'hi-IN'))).toBeLessThan(pitchFor('beta', v('Hindi India', 'hi-IN')))
+  })
+  it('says his own Hindi lines as a man', () => {
+    expect(translate('hi', 'listening', undefined, true)).toBe('मैं सुन रहा हूँ…')
+    expect(translate('hi', 'listening')).toBe('मैं सुन रही हूँ…')
+    expect(translate('en', 'listening', undefined, true)).toBe("I'm listening…")
   })
 })
 

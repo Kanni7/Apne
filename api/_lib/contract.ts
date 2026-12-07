@@ -3,9 +3,10 @@
 
 export type Lang = 'en' | 'hi' | 'ta'
 
-/** Aashna's voices. Which Sarvam speaker each one is lives on the server (api/_lib/sarvam.ts). */
-export type VoiceId = 'roopa' | 'ishita' | 'ritu'
-export const VOICE_IDS: readonly VoiceId[] = ['roopa', 'ishita', 'ritu']
+/** The characters' Sarvam voices, one per picture (src/state/types.ts LOOK_VOICE). Which Sarvam speaker each one is
+    lives on the server (api/_lib/sarvam.ts). */
+export type VoiceId = 'roopa' | 'ishita' | 'ritu' | 'shalini' | 'suman' | 'shubh' | 'ratan'
+export const VOICE_IDS: readonly VoiceId[] = ['roopa', 'ishita', 'ritu', 'shalini', 'suman', 'shubh', 'ratan']
 export const DEFAULT_VOICE: VoiceId = 'roopa'
 
 /** Who writes down what she said. Sarvam is Premium; Groq Whisper (free tier) stands in on the free plan when
@@ -26,6 +27,9 @@ export interface ChatTurn {
 
 /** What Aashna knows about this person right now. Kept small: it is sent with every turn. */
 export interface ChatContext {
+  /** Who is talking with her: Aashna, or one of the men (Beta, Karan) when the family picked his picture. Left out,
+      it is Aashna. */
+  companion?: { name: string; man: boolean }
   addressAs: string
   city: string
   /** Local date and time, already formatted, e.g. "Sunday 6 December, 10:42 AM". */
