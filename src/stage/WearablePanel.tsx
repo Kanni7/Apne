@@ -94,6 +94,18 @@ export function WearablePanel() {
           {w.connected ? <BluetoothOff size={16} aria-hidden="true" /> : <Bluetooth size={16} aria-hidden="true" />}
           {w.connected ? 'Disconnect band' : 'Reconnect band'}
         </button>
+        <p className="panel-note band-trouble-h">Make the band notice</p>
+        <div className="band-trouble">
+          <button type="button" className="panel-btn" onClick={() => simulator.reportTrouble('spo2_low')} disabled={!w.connected || busy}>
+            Low oxygen
+          </button>
+          <button type="button" className="panel-btn" onClick={() => simulator.reportTrouble('rhythm_irregular')} disabled={!w.connected || busy}>
+            Uneven beat
+          </button>
+          <button type="button" className="panel-btn" onClick={() => simulator.reportTrouble('steadiness_low')} disabled={!w.connected || busy}>
+            Unsteady
+          </button>
+        </div>
       </section>
 
       {syncConfigured && (

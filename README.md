@@ -52,6 +52,7 @@ Or from this folder: `npx vercel` (preview) and `npx vercel --prod`.
 | Parent app in Hindi, Tamil and English | Real |
 | Medicine schedule, "I took it", family sees it at once | Real (across phones with two-phone sync, see below) |
 | Medicine reminders: at each dose time a full-screen reminder in big text, a chime, Aashna saying the medicine, dose and meal timing (again every 4 minutes, 3 times), "I took it" or "Remind me in 10 minutes"; after an hour it counts as missed and the family app says so | Real while the app is open on her phone (a web page cannot ring when closed: that needs push notifications). For demos: **Ring it now** on the stage panel |
+| Wristband notices: low blood oxygen (below 92%), an uneven heart rhythm, or unsteady walking. Her phone tells her calmly what to do ("sit down and rest…") with "I'm okay" / "Call Priya"; the family app shows an amber notice with her answer and advice, and Seen. The same notice is not raised again for 6 hours. Not an emergency alarm (Help and falls are) | Rules real; readings simulated. For demos: **Low oxygen / Uneven beat / Unsteady** on the stage panel |
 | Help button: 5-second cancel, then the family is alerted and can respond | Real (same as above) |
 | Fall check: Aashna asks "are you okay?", 30 s, then the family is alerted | Real flow, **simulated fall** |
 | Sharing controls: the parent decides what the family sees | Real |
@@ -165,17 +166,21 @@ Premium; Android phones have Tamil (sometimes as a free download in Settings →
 ## Code map
 
 ```
-api/            server functions (Vercel; also served by `npm run dev`): stt, chat, tts, spell. Keys stay here.
-  _lib/         Sarvam and Groq calls, Aashna's instructions, the checks on her actions
+api/            server functions (Vercel; also served by `npm run dev`): stt, chat, tts, spell, visit. Keys stay here.
+  _lib/         Sarvam and Groq calls, Aashna's instructions, the checks on her actions, doctor's-visit notes
 src/
   voice/        microphone + end-of-speech detection, "Hi Aashna" (wakeword, wake), player, conversation,
                 emergency words
   state/        types, sample family, store (localStorage + BroadcastChannel), dose logic, time words
   i18n/         every word the parent sees, in en / hi / ta
   shared/       Aashna (canvas companion), hooks, small UI bits
-  elder/        parent's app: home, screens, Help / fall / call overlays
-  family/       child's app: Today, Visits, Alerts, Settings
-  wearable/     WearableSource contract + simulator (the real band will implement the same contract)
+  elder/        parent's app: home, screens, Help / fall / call overlays, Doctor Mode screen,
+                medicine reminders (alarm.ts, DoseAlarm.tsx), wristband notices (HealthNotice.tsx)
+  family/       child's app: Today (with Health and wristband notices), Visits, Alerts, Settings
+  doctor/       Doctor Mode: recording, cutting at pauses, transcription queue, "doctor mode off", notes
+  sync/         two-phone sync over Firebase: family codes, sending only what changed, shared recordings
+  wearable/     WearableSource contract + simulator (the real band will implement the same contract),
+                Apple Watch-style readings (metrics.ts), when readings need attention (health.ts)
   stage/        laptop demo stage, phone frame, wristband panel
 ```
 
@@ -183,9 +188,10 @@ src/
 
 1. ✅ Skeleton: phone frame and stage, design system, both apps on sample data
 2. ✅ Voice loop: mic → Sarvam speech-to-text → Groq → Sarvam Bulbul voice, with captions and actions
-3. Doctor mode: recording in 25-second chunks, live captions, summary sent to the family
-4. Family sync across devices (Firebase) and pairing
-5. Safety: spoken fall check, medicine reminders, daily check-in
+3. ✅ Doctor Mode: records the visit, writes it down as it goes, notes for the family and for her, recording shared
+4. ✅ Family sync across devices (Firebase) and pairing with a 6-digit code
+5. Safety: ✅ spoken fall check, ✅ medicine reminders that ring, ✅ wristband notices (oxygen, rhythm, steadiness);
+   still to do: daily check-in, push notifications so reminders ring with the app closed, real phone calls
 6. Hearing check, and a voice adjusted to the result
 7. Games: sayings, market maths, family photos
 8. Polish, accessibility pass, PPT screenshots, deploy guide

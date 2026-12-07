@@ -215,6 +215,7 @@ export function createSampleState(now: Date): AppState {
     contacts: SAMPLE_CONTACTS,
     alerts: [pastAlert],
     fallCheck: null,
+    notices: [],
     consultations: [consultation],
     wearable: {
       source: 'simulator',

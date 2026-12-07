@@ -1,10 +1,11 @@
-import { Bell, House, Phone, Settings, Siren, Stethoscope } from 'lucide-react'
+import { Bell, HeartPulse, House, Phone, Settings, Siren, Stethoscope } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNow } from '../shared/hooks'
 import { openAlert } from '../state/selectors'
 import { actions, useAppState } from '../state/store'
 import { AlertsScreen, FamilySettings, TodayScreen, VisitDetail, VisitsScreen } from './screens'
-import { timeLabel } from './shared'
+import { openNotices } from '../wearable/health'
+import { noticeAdvice, noticeLabel, timeLabel } from './shared'
 import './family.css'
 
 type Tab = 'today' | 'visits' | 'alerts' | 'settings'
@@ -26,6 +27,8 @@ export function FamilyApp({ onSwitchToElder }: { onSwitchToElder?: () => void })
   const alert = openAlert(state.alerts)
   const her = state.profile.elder.familyCallsHer
   const me = state.profile.familyUser.name
+  // The newest wristband notice nobody has looked at yet (only when she shares the wristband).
+  const notice = state.sharing.wristband ? openNotices(state.notices, now.getTime())[0] : undefined
 
   // Buzz the phone once for each new emergency.
   const buzzed = useRef<string | null>(null)
@@ -81,6 +84,30 @@ export function FamilyApp({ onSwitchToElder }: { onSwitchToElder?: () => void })
                 She's okay
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {!alert && notice && (
+        <div className="f-alert f-notice" role="status">
+          <div className="f-alert-head">
+            <HeartPulse size={22} aria-hidden="true" />
+            <div>
+              <p className="f-alert-h">{noticeLabel(notice.kind, notice.value)}</p>
+              <p className="f-alert-s">
+                {timeLabel(notice.at)} ·{' '}
+                {notice.her === 'ok' ? `${her} said she is okay` : notice.her === 'call' ? `${her} asked to talk to you` : `No answer from ${her} yet`}
+              </p>
+              <p className="f-notice-advice">{noticeAdvice(notice.kind, her)}</p>
+            </div>
+          </div>
+          <div className="f-alert-actions">
+            <button type="button" className="f-alert-btn primary" onClick={() => setToast(`Calling ${her}…`)}>
+              <Phone size={18} aria-hidden="true" /> Call {her}
+            </button>
+            <button type="button" className="f-alert-btn" onClick={() => actions.seeNotice(notice.id, me)}>
+              Seen
+            </button>
           </div>
         </div>
       )}

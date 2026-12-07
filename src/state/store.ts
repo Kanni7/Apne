@@ -9,6 +9,7 @@ import { AASHNA_LOOKS, type AashnaLook } from './types'
 import type { ActivityEvent, AlertKind, AppState, Consultation, Lang, Sharing, WearableState } from './types'
 import { sampleMetrics } from '../wearable/metrics'
 import { clearVisitAudio } from '../doctor/audioStore'
+import { newNotices } from '../wearable/health'
 
 const STORAGE_KEY = 'apne:v1'
 
@@ -20,7 +21,7 @@ export function upgrade(parsed: AppState, now = new Date()): AppState {
   const avatar = AASHNA_LOOKS.includes(parsed.settings.avatar) ? parsed.settings.avatar : 'braid'
   // A voice picked by hand before each picture came with its own is dropped.
   const { voice: _picked, ...settings } = parsed.settings as AppState['settings'] & { voice?: unknown }
-  const out = { ...parsed, settings: { ...settings, premium, avatar } }
+  const out = { ...parsed, settings: { ...settings, premium, avatar }, notices: Array.isArray(parsed.notices) ? parsed.notices : [] }
   // A phone saved before the band reported more than heart rate and steps: fill in today's readings.
   if (!out.wearable.metrics) out.wearable = { ...out.wearable, metrics: sampleMetrics(now, out.wearable.steps) }
   return out
@@ -174,14 +175,32 @@ export const actions = {
     setState((s) => ({ ...s, sharing: { ...s.sharing, [key]: value } }))
   },
 
+  /** New readings from the wristband. Readings that need attention raise a notice (see wearable/health.ts). */
   updateWearable(patch: Partial<WearableState>) {
     setState((s) => {
       const wearable = { ...s.wearable, ...patch }
+      let next: AppState = { ...s, wearable }
       if (patch.connected !== undefined && patch.connected !== s.wearable.connected) {
-        return withEvent({ ...s, wearable }, { id: uid(), at: Date.now(), kind: 'wristband', connected: patch.connected })
+        next = withEvent(next, { id: uid(), at: Date.now(), kind: 'wristband', connected: patch.connected })
       }
-      return { ...s, wearable }
+      if (patch.metrics && wearable.connected) {
+        const now = Date.now()
+        for (const n of newNotices(wearable.metrics, next.notices, now)) {
+          next = withEvent({ ...next, notices: [{ id: uid(), at: now, ...n }, ...next.notices].slice(0, 50) }, { id: uid(), at: now, kind: 'health', notice: n.kind, value: n.value })
+        }
+      }
+      return next
     })
+  },
+
+  /** Her answer to a notice on her phone. */
+  answerNotice(id: string, her: 'ok' | 'call') {
+    setState((s) => ({ ...s, notices: s.notices.map((n) => (n.id === id && !n.her ? { ...n, her } : n)) }))
+  },
+
+  /** A family member has seen a notice. */
+  seeNotice(id: string, by: string) {
+    setState((s) => ({ ...s, notices: s.notices.map((n) => (n.id === id && !n.seenBy ? { ...n, seenBy: by, seenAt: Date.now() } : n)) }))
   },
 
   /** A doctor's visit she recorded: it reaches the family at once (if she shares her visits). */

@@ -751,6 +751,34 @@
   border-color: #fff;
 }
 
+/* a wristband notice: needs attention, not an emergency */
+.f-notice {
+  background: var(--amber-soft);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+  box-shadow: var(--shadow-1);
+  animation: rise-in 360ms var(--ease) both;
+}
+.f-notice .f-alert-head svg {
+  color: var(--amber);
+}
+.f-notice-advice {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.f-notice .f-alert-btn {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line-2);
+}
+.f-notice .f-alert-btn.primary {
+  background: var(--amber);
+  color: #fff;
+  border-color: var(--amber);
+}
+
 /* tab bar */
 .f-tabs {
   flex: none;

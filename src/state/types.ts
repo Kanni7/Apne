@@ -84,6 +84,23 @@ export interface Alert {
   resolvedAt?: number
 }
 
+/** Something the wristband noticed that is not an emergency but should not wait: the family is told (when she shares
+    the wristband) and Aashna tells her what to do. */
+export type HealthNoticeKind = 'spo2_low' | 'rhythm_irregular' | 'steadiness_low'
+
+export interface HealthNotice {
+  id: string
+  kind: HealthNoticeKind
+  at: number
+  /** the reading, e.g. "89%" */
+  value: string
+  /** her answer on her phone */
+  her?: 'ok' | 'call'
+  /** a family member has seen it */
+  seenBy?: string
+  seenAt?: number
+}
+
 export interface FallCheck {
   id: string
   startedAt: number
@@ -100,6 +117,7 @@ export type ActivityEvent =
   | { id: string; at: number; kind: 'consultation'; doctor: string }
   | { id: string; at: number; kind: 'wristband'; connected: boolean }
   | { id: string; at: number; kind: 'reminder_added'; medName: string }
+  | { id: string; at: number; kind: 'health'; notice: HealthNoticeKind; value: string }
 
 export interface TranscriptSegment {
   speaker: 'doctor' | 'patient'
@@ -219,6 +237,8 @@ export interface AppState {
   contacts: Contact[]
   alerts: Alert[]
   fallCheck: FallCheck | null
+  /** what the wristband noticed, newest first */
+  notices: HealthNotice[]
   consultations: Consultation[]
   wearable: WearableState
   events: ActivityEvent[]

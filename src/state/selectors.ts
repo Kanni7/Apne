@@ -1,5 +1,6 @@
 import { dayKey, minutesOf, toMinutes } from './time'
-import type { Alert, AppState, Medicine, ScheduleSlot } from './types'
+import type { Alert, AppState, HealthNotice, Medicine, ScheduleSlot } from './types'
+import { openNotices } from '../wearable/health'
 
 /** A dose counts as "due" for this long after its time, then as missed (still markable as taken). */
 export const DUE_WINDOW_MIN = 60
@@ -56,7 +57,7 @@ export function openAlert(alerts: Alert[]): Alert | undefined {
 
 export type Wellbeing =
   | { level: 'alert'; alert: Alert }
-  | { level: 'attention'; missed: Dose[]; wristbandOff: boolean }
+  | { level: 'attention'; missed: Dose[]; wristbandOff: boolean; notices: HealthNotice[] }
   | { level: 'good' }
 
 /** The family app's one-line answer to "is Amma okay?". */
@@ -65,6 +66,7 @@ export function wellbeing(state: AppState, now: Date): Wellbeing {
   if (alert) return { level: 'alert', alert }
   const missed = state.sharing.medicines ? dosesForDay(state, now).filter((d) => d.status === 'missed') : []
   const wristbandOff = state.sharing.wristband && !state.wearable.connected
-  if (missed.length || wristbandOff) return { level: 'attention', missed, wristbandOff }
+  const notices = state.sharing.wristband ? openNotices(state.notices, now.getTime()) : []
+  if (missed.length || wristbandOff || notices.length) return { level: 'attention', missed, wristbandOff, notices }
   return { level: 'good' }
 }

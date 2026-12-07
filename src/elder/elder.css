@@ -1183,6 +1183,16 @@
   }
 }
 
+/* wristband notice */
+.notice-overlay {
+  background: radial-gradient(120% 70% at 50% 8%, var(--amber-soft) 0%, #fbf3e6 50%, var(--paper) 100%);
+}
+.notice-told {
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
 /* medicine reminder */
 .dose-overlay {
   background: radial-gradient(120% 70% at 50% 8%, var(--leaf-soft) 0%, #f3f5ec 50%, var(--paper) 100%);

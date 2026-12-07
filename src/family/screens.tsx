@@ -33,7 +33,7 @@ import { dosesForDay, wellbeing } from '../state/selectors'
 import { actions, getState } from '../state/store'
 import { ago, clockLabel, longDate, shortDate } from '../state/time'
 import type { AppState, Consultation, SummaryMedicine, WatchMetrics } from '../state/types'
-import { eventView, Private, timeLabel, visibleEvent } from './shared'
+import { eventView, noticeLabel, Private, timeLabel, visibleEvent } from './shared'
 
 interface P {
   state: AppState
@@ -235,7 +235,10 @@ export function TodayScreen({ state, now, openVisit, onConnect }: P & { openVisi
     detail = wb.alert.kind === 'sos' ? `She pressed Help at ${timeLabel(wb.alert.at)}.` : `Possible fall at ${timeLabel(wb.alert.at)}.`
   } else if (wb.level === 'attention') {
     title = `${her} may need a nudge`
-    const bits = wb.missed.map((d) => `${d.med.name} (${clockLabel(d.slot.time, 'en')}) not taken yet`)
+    const bits = [
+      ...wb.notices.map((n) => `${noticeLabel(n.kind, n.value)} at ${timeLabel(n.at)}`),
+      ...wb.missed.map((d) => `${d.med.name} (${clockLabel(d.slot.time, 'en')}) not taken yet`),
+    ]
     if (wb.wristbandOff) bits.push('wristband is not connected')
     detail = bits.join(' · ')
   } else {

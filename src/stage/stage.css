@@ -245,6 +245,22 @@
   border: 1px solid rgba(255, 244, 226, 0.16);
   transition: background var(--t-fast), transform var(--t-fast);
 }
+.band-trouble-h {
+  margin-top: 12px;
+}
+.band-trouble {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+.band-trouble > .panel-btn,
+.band-trouble > .panel-btn + .panel-btn {
+  min-height: 38px;
+  padding: 0 4px;
+  font-size: 12px;
+  margin: 0;
+}
 .panel-btn + .panel-btn {
   margin-top: 8px;
 }

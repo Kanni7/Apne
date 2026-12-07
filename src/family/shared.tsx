@@ -10,10 +10,25 @@ import {
   Stethoscope,
   Watch,
   BluetoothOff,
+  HeartPulse,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { timeOfTs, clockLabel } from '../state/time'
-import type { ActivityEvent, AppState } from '../state/types'
+import type { ActivityEvent, AppState, HealthNoticeKind } from '../state/types'
+
+/** What a wristband notice is, for the family, in a few words. */
+export function noticeLabel(kind: HealthNoticeKind, value: string): string {
+  if (kind === 'spo2_low') return `Low blood oxygen (${value})`
+  if (kind === 'rhythm_irregular') return 'Irregular heart rhythm'
+  return `Walking steadiness ${value}: higher risk of a fall`
+}
+
+/** What the family can do about it. */
+export function noticeAdvice(kind: HealthNoticeKind, her: string): string {
+  if (kind === 'spo2_low') return `Call ${her} and ask if she is breathless. If she is, or it stays low, she should see a doctor today.`
+  if (kind === 'rhythm_irregular') return `Not an emergency on its own. Book a doctor's visit so it can be checked with an ECG.`
+  return `Ask ${her} to walk slowly and hold on to support. A doctor or physiotherapist can help with balance.`
+}
 
 type Icon = ComponentType<{ size?: number; strokeWidth?: number; 'aria-hidden'?: boolean | 'true' }>
 
@@ -38,6 +53,8 @@ export function eventView(e: ActivityEvent, state: AppState): { icon: Icon; text
       return { icon: e.connected ? Watch : BluetoothOff, text: e.connected ? 'Wristband connected' : 'Wristband disconnected', tone: e.connected ? 'info' : 'warn' }
     case 'reminder_added':
       return { icon: PillBottle, text: `New reminder added: ${e.medName}`, tone: 'info' }
+    case 'health':
+      return { icon: HeartPulse, text: `Wristband: ${noticeLabel(e.notice, e.value)}`, tone: 'warn' }
   }
 }
 
@@ -47,7 +64,7 @@ export function visibleEvent(e: ActivityEvent, state: AppState): boolean {
   if (e.kind === 'dose_taken' || e.kind === 'reminder_added') return s.medicines
   if (e.kind === 'chat') return s.chats
   if (e.kind === 'consultation') return s.doctorVisits
-  if (e.kind === 'wristband') return s.wristband
+  if (e.kind === 'wristband' || e.kind === 'health') return s.wristband
   return true
 }
 

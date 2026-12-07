@@ -10,6 +10,7 @@ export const SYNCED = [
   'contacts',
   'alerts',
   'fallCheck',
+  'notices',
   'consultations',
   'wearable',
   'events',

@@ -12,6 +12,8 @@ import { listenForName, type WakeListener } from '../voice/wake'
 import { useWake } from '../voice/wakeStore'
 import { ringing, useAlarmState } from './alarm'
 import { DoseAlarm } from './DoseAlarm'
+import { HealthNoticeOverlay } from './HealthNotice'
+import { unansweredNotices } from '../wearable/health'
 import { Home } from './Home'
 import { AlertActive, CallingOverlay, FallCheckOverlay, SosCountdown } from './overlays'
 import { useDoctorVisit } from '../doctor/useDoctorVisit'
@@ -133,6 +135,10 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
   const showReminder =
     ringingNow.length > 0 && !alert && !state.fallCheck && sosAt === null && !calling && !recording && convo.talk.phase === 'idle'
 
+  // A wristband notice: shown like a reminder (waits for the same things), before any medicine reminder.
+  const notice = unansweredNotices(state.notices, now.getTime())[0]
+  const quiet = !alert && !state.fallCheck && sosAt === null && !calling && !recording && convo.talk.phase === 'idle'
+
   const handsFreeState: HandsFree = !handsFree ? 'off' : micBlocked ? 'blocked' : touched ? 'listening' : 'touch'
 
   let screen
@@ -163,7 +169,8 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
       <div key={route} className="route">
         {screen}
       </div>
-      {showReminder && <DoseAlarm doses={ringingNow} t={t} lang={lang} />}
+      {quiet && notice && <HealthNoticeOverlay notice={notice} state={state} t={t} lang={lang} onCall={call} />}
+      {showReminder && !(quiet && notice) && <DoseAlarm doses={ringingNow} t={t} lang={lang} />}
       {calling && <CallingOverlay contact={calling} t={t} lang={lang} onEnd={() => setCalling(null)} />}
       {sosAt !== null && !alert && <SosCountdown startedAt={sosAt} t={t} onClose={() => setSosAt(null)} />}
       {state.fallCheck && !alert && <FallCheckOverlay key={state.fallCheck.id} check={state.fallCheck} state={state} t={t} lang={lang} />}

@@ -4,6 +4,7 @@
    HRV, resting heart rate…) come once a day from metrics.ts. */
 import { actions, getState } from '../state/store'
 import { activityFromSteps } from './metrics'
+import type { HealthNoticeKind } from '../state/types'
 import type { WearableEvent, WearableSource } from './types'
 
 export class SimulatedWristband implements WearableSource {
@@ -50,6 +51,17 @@ export class SimulatedWristband implements WearableSource {
     this.emit({ type: 'fall', at: Date.now(), confidence: 0.86 })
   }
 
+  /** Demo control: a reading that needs attention. Oxygen climbs back on its own over a few minutes; the rhythm and
+      steadiness stay until the band's next overnight summary (or Reset demo). */
+  reportTrouble(kind: HealthNoticeKind) {
+    if (!this.connected) return
+    if (kind === 'spo2_low') this.spo2 = 89
+    const metrics =
+      kind === 'spo2_low' ? { spo2: this.spo2 } : kind === 'rhythm_irregular' ? { rhythmRegular: false } : { steadiness: 'low' as const }
+    if (kind === 'rhythm_irregular') this.hr = Math.min(110, this.hr + 14)
+    this.emit({ type: 'reading', at: Date.now(), heartRate: Math.round(this.hr), steps: this.steps, battery: this.battery, metrics })
+  }
+
   setConnected(connected: boolean) {
     this.connected = connected
     this.emit({ type: 'connection', at: Date.now(), connected })
@@ -65,7 +77,9 @@ export class SimulatedWristband implements WearableSource {
     if (awake) this.steps += Math.round(Math.random() * 14)
     this.battery = Math.max(5, this.battery - 0.02)
     // A watch takes blood oxygen as an occasional spot reading, not continuously.
-    if (Math.random() < 0.1) this.spo2 = Math.max(94, Math.min(99, this.spo2 + Math.round((Math.random() - 0.5) * 2.4)))
+    if (Math.random() < 0.1) {
+      this.spo2 = this.spo2 < 94 ? this.spo2 + 1 : Math.max(94, Math.min(99, this.spo2 + Math.round((Math.random() - 0.5) * 2.4)))
+    }
     // Quiet house, with the TV or the pressure cooker now and then.
     this.noiseDb += (48 - this.noiseDb) * 0.2 + (Math.random() - 0.5) * 6 + (awake && Math.random() < 0.05 ? 18 : 0)
     this.noiseDb = Math.max(35, Math.min(85, this.noiseDb))
