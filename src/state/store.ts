@@ -60,9 +60,15 @@ function persist() {
   }
 }
 
+// Another tab may still run an older version of the app, without the newer parts of the state: fill them in, as for
+// a saved state, or the page would break on them.
 channel?.addEventListener('message', (e: MessageEvent<AppState>) => {
-  state = e.data
-  emit()
+  try {
+    state = upgrade(e.data)
+    emit()
+  } catch (err) {
+    console.warn('[store] ignored a message from another tab:', (err as Error).message)
+  }
 })
 
 export function getState(): AppState {

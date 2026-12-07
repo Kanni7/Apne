@@ -8,6 +8,7 @@ import digitsUrl from '@fontsource-variable/noto-sans-devanagari/files/noto-sans
 import './styles/tokens.css'
 import './styles/base.css'
 import App from './App'
+import { Crashed } from './shared/Crashed'
 
 // Atkinson Hyperlegible draws 0 with a slash, which reads as "ø" in doses like "500". Take only the digits from
 // Noto Sans instead; the family name comes first in --font-ui.
@@ -15,6 +16,8 @@ document.fonts.add(new FontFace('APNE Digits', `url(${digitsUrl})`, { unicodeRan
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Crashed>
+      <App />
+    </Crashed>
   </StrictMode>,
 )
