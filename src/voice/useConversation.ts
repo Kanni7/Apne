@@ -39,12 +39,14 @@ export interface ConversationHandlers {
   onSos(): void
   onOpen(screen: Screen): void
   onCall(contactId: string): void
+  /** "Doctor mode on" / "off": start or stop recording a doctor's visit. */
+  onDoctorMode(on: boolean): void
 }
 
 const IDLE: Talk = { phase: 'idle', heard: null, reply: null, error: null }
 const HISTORY_TURNS = 8
 
-function errorKey(e: unknown): StringKey {
+export function errorKey(e: unknown): StringKey {
   if (e instanceof MicError) return e.reason === 'denied' ? 'micBlocked' : e.reason === 'insecure' ? 'micInsecure' : 'micMissing'
   if (e instanceof ApiFailure) return e.kind === 'rate_limit' ? 'busyError' : e.kind === 'network' ? 'netError' : 'aiError'
   // The browser's recogniser refused for good: the next tap records and uses Whisper instead.
@@ -56,7 +58,7 @@ function errorKey(e: unknown): StringKey {
 /** Speak a sentence: Premium in the character's own Sarvam voice, Free in the phone's own voice. If the Sarvam voice cannot be
     reached at all, the phone's voice says it rather than leaving her with silence. The phone's Hindi and Tamil
     voices get medicine names spelled in their own letters, so they say them as English words (sayEnglish.ts). */
-async function voiceOut(text: string, lang: Lang, onLevel: (l: number) => void): Promise<Playback | null> {
+export async function voiceOut(text: string, lang: Lang, onLevel: (l: number) => void): Promise<Playback | null> {
   const { settings } = getState()
   if (engines(settings, false).speak === 'sarvam') {
     try {
@@ -114,8 +116,7 @@ export function useConversation(handlers: ConversationHandlers) {
   const actAfter = (a: Action | null) => {
     if (a?.type === 'open') h.current.onOpen(a.screen)
     if (a?.type === 'call') h.current.onCall(a.contactId)
-    // Recording itself arrives in phase 3; for now Aashna takes her to the Doctor visit screen.
-    if (a?.type === 'doctor_mode' && a.on) h.current.onOpen('doctor')
+    if (a?.type === 'doctor_mode') h.current.onDoctorMode(a.on)
   }
 
   async function run(id: number, call?: Recording) {

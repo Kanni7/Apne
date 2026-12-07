@@ -31,8 +31,24 @@ export function buildChatContext(state: AppState, lang: Lang, now: Date): ChatCo
     missedDoses: doses.filter((d) => d.status === 'missed').map((d) => `${d.med.name} at ${en(d.slot.time)}`),
     contacts: state.contacts.map((c) => ({ id: c.id, name: loc(c.name, lang), relation: c.relation, city: c.city })),
     wristband: state.wearable.connected ? 'connected' : 'not connected',
+    health: state.wearable.connected ? healthLine(state) : undefined,
     lastVisit: visit ? { doctor: visit.doctor.name, daysAgo: Math.max(0, Math.round((now.getTime() - visit.at) / DAY)), summary: visit.summary.simple } : undefined,
   }
+}
+
+/** The band's readings for Aashna, in one line of plain English. */
+function healthLine(state: AppState): string {
+  const w = state.wearable
+  const m = w.metrics
+  const h = (min: number) => `${Math.floor(min / 60)} h ${min % 60} min`
+  return [
+    `heart rate now ${w.heartRate} bpm (resting ${m.restingHr})`,
+    `${w.steps.toLocaleString('en-IN')} steps today (${m.distanceKm.toFixed(1)} km), ${m.exercise.now} of ${m.exercise.goal} minutes of brisk walking`,
+    `slept ${h(m.sleep.minutes)} last night, ${clockLabel(m.sleep.bedtime, 'en')} to ${clockLabel(m.sleep.wake, 'en')}, woke ${m.sleep.awakenings} time(s)`,
+    `blood oxygen ${m.spo2}%`,
+    `heart rhythm ${m.rhythmRegular ? 'regular' : 'irregular'}`,
+    `walking steadiness ${m.steadiness.replace('_', ' ')}`,
+  ].join('; ')
 }
 
 /** Names the recogniser should expect: Aashna (or Beta or Karan), the family, the medicines. Sarvam accepts up to 50. */

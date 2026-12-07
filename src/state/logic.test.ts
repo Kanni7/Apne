@@ -100,3 +100,27 @@ describe('translations', () => {
     for (const v of Object.values(STRINGS.hi)) expect(v).not.toMatch(/(^|\s)(तू|तुम|तुम्हारा|तुम्हें)(\s|$)/)
   })
 })
+
+describe('wristband metrics', () => {
+  it('gives every sample parent a full set of watch readings in healthy ranges', () => {
+    const m = stateAt('18:00').wearable.metrics
+    expect(m.spo2).toBeGreaterThanOrEqual(95)
+    expect(m.spo2).toBeLessThanOrEqual(98)
+    expect(m.restingHr).toBeGreaterThanOrEqual(64)
+    expect(m.sleep.minutes).toBeGreaterThan(m.sleep.deepMin + m.sleep.remMin)
+    expect(m.sleep.wake).toMatch(/^0[5-7]:\d\d$/)
+  })
+
+  it('keeps one night the same across reloads of the same day', () => {
+    expect(stateAt('09:00').wearable.metrics.sleep).toEqual(stateAt('20:00').wearable.metrics.sleep)
+  })
+
+  it('works out the activity from the steps', () => {
+    const s = stateAt('18:00')
+    const m = s.wearable.metrics
+    expect(s.wearable.steps).toBeGreaterThan(0)
+    expect(m.move.now).toBe(Math.round(s.wearable.steps * 0.04))
+    expect(m.distanceKm).toBeCloseTo(s.wearable.steps * 0.00055, 2)
+    expect(m.stand.now).toBeLessThanOrEqual(m.stand.goal)
+  })
+})

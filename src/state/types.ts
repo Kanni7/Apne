@@ -126,7 +126,10 @@ export interface SummaryMedicine {
 }
 
 export interface ConsultationSummary {
+  /** for the family, in English */
   simple: string
+  /** for her, in her language, as Aashna says it */
+  forHer?: Partial<Record<Lang, string>>
   medicines: SummaryMedicine[]
   instructions: string[]
   followUp?: { when: string; note: string }
@@ -141,6 +144,38 @@ export interface Consultation {
   spokenLanguages: string[]
   summary: ConsultationSummary
   transcript: TranscriptSegment[]
+  /** The recording, kept in this browser's IndexedDB under the visit's id (src/doctor/audioStore.ts). */
+  audio?: { mime: string; bytes: number; shared?: boolean }
+  /** The visit was recorded but the notes could not be written (no internet, service busy): they can be tried again. */
+  notesFailed?: boolean
+}
+
+/** What a smartwatch such as the Apple Watch measures besides the live heart rate. Simulated
+    (src/wearable/metrics.ts) until the teammate's band sends real readings. */
+export interface WatchMetrics {
+  /** Blood oxygen, %, the latest spot reading. */
+  spo2: number
+  /** Lowest steady heart rate today, bpm. */
+  restingHr: number
+  /** Heart rate variability overnight (SDNN), ms. */
+  hrv: number
+  /** Breaths per minute while asleep. */
+  respiratoryRate: number
+  /** Wrist temperature last night against her usual, °C. */
+  wristTempDelta: number
+  /** False when the band's rhythm check found signs of an irregular rhythm (like AFib). */
+  rhythmRegular: boolean
+  /** Walking steadiness, from how she walks: a fall-risk sign. */
+  steadiness: 'ok' | 'low' | 'very_low'
+  /** Sound around her, dB, the latest reading. */
+  noiseDb: number
+  /** Today's activity: active calories (Move), brisk minutes (Exercise), hours with a minute of standing (Stand). */
+  distanceKm: number
+  move: { now: number; goal: number }
+  exercise: { now: number; goal: number }
+  stand: { now: number; goal: number }
+  /** Last night. Times are "HH:MM", 24-hour. */
+  sleep: { minutes: number; deepMin: number; remMin: number; awakenings: number; bedtime: string; wake: string }
 }
 
 export interface WearableState {
@@ -151,6 +186,7 @@ export interface WearableState {
   hrHistory: number[]
   steps: number
   lastSync: number
+  metrics: WatchMetrics
 }
 
 /** What the parent lets the family see. Emergency alerts are always shared, for safety. */

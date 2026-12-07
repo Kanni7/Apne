@@ -24,7 +24,7 @@ function reasoningFor(model: string): Record<string, string> {
 
 type Message = { role: 'system' | 'user' | 'assistant'; content: string }
 
-async function call(key: string, model: string, messages: Message[], responseFormat: object, maxTokens: number): Promise<string> {
+async function call(key: string, model: string, messages: Message[], responseFormat: object, maxTokens: number, timeoutMs: number): Promise<string> {
   const res = await fetch(GROQ_URL, {
     method: 'POST',
     headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
@@ -36,7 +36,7 @@ async function call(key: string, model: string, messages: Message[], responseFor
       ...reasoningFor(model),
       response_format: responseFormat,
     }),
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(timeoutMs),
   })
   const body = (await res.json().catch(() => ({}))) as { error?: { message?: string }; choices?: { message?: { content?: string } }[] }
   if (!res.ok) throw new GroqError(res.status, body.error?.message ?? `HTTP ${res.status}`)
@@ -45,22 +45,23 @@ async function call(key: string, model: string, messages: Message[], responseFor
   return content
 }
 
-async function callJson(key: string, model: string, messages: Message[], schema: object, maxTokens: number): Promise<string> {
+async function callJson(key: string, model: string, messages: Message[], schema: object, maxTokens: number, timeoutMs: number): Promise<string> {
   try {
-    return await call(key, model, messages, { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema } }, maxTokens)
+    return await call(key, model, messages, { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema } }, maxTokens, timeoutMs)
   } catch (e) {
     if (!(e instanceof GroqError) || e.status !== 400) throw e
-    return call(key, model, messages, { type: 'json_object' }, maxTokens)
+    return call(key, model, messages, { type: 'json_object' }, maxTokens, timeoutMs)
   }
 }
 
-export async function chatJson(key: string, messages: Message[], schema: object, maxTokens = 700): Promise<unknown> {
+/** timeoutMs: replies to her must start fast (20 s); the notes of a whole doctor's visit may take longer. */
+export async function chatJson(key: string, messages: Message[], schema: object, maxTokens = 700, timeoutMs = 20_000): Promise<unknown> {
   let content: string
   try {
-    content = await callJson(key, GROQ_MODEL(), messages, schema, maxTokens)
+    content = await callJson(key, GROQ_MODEL(), messages, schema, maxTokens, timeoutMs)
   } catch (e) {
     if (!(e instanceof GroqError) || e.status !== 429 || FALLBACK_MODEL() === GROQ_MODEL()) throw e
-    content = await callJson(key, FALLBACK_MODEL(), messages, schema, maxTokens)
+    content = await callJson(key, FALLBACK_MODEL(), messages, schema, maxTokens, timeoutMs)
   }
   try {
     return JSON.parse(content)

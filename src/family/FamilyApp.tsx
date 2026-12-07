@@ -53,7 +53,7 @@ export function FamilyApp({ onSwitchToElder }: { onSwitchToElder?: () => void })
   else if (tab === 'visits') body = <VisitsScreen state={state} now={now} openVisit={openVisit} />
   else if (tab === 'alerts') body = <AlertsScreen state={state} now={now} />
   else if (tab === 'settings') body = <FamilySettings state={state} onSwitchToElder={onSwitchToElder} />
-  else body = <TodayScreen state={state} now={now} openVisit={openVisit} />
+  else body = <TodayScreen state={state} now={now} openVisit={openVisit} onConnect={() => setTab('settings')} />
 
   return (
     <div className="app-root family" lang="en">

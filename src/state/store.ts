@@ -1,14 +1,30 @@
-/* The family's shared state. For now it lives in this browser (localStorage) and is mirrored between tabs with a
-   BroadcastChannel, so both phones on the demo stage, or two tabs, stay in sync. Phase 4 puts the same actions on
-   top of Firebase so a parent's phone and a child's phone in different cities sync too. */
+/* The family's shared state. It lives in this browser (localStorage) and is mirrored between tabs with a
+   BroadcastChannel, so both phones on the demo stage, or two tabs, stay in sync. With Firebase set up, src/sync/
+   shares it with the family's other phones too, through onStateChange. */
 import { useSyncExternalStore } from 'react'
 import { createSampleState, seedDay, uid } from './sample'
 import { doseKey } from './selectors'
 import { dayKey } from './time'
 import { AASHNA_LOOKS, type AashnaLook } from './types'
-import type { ActivityEvent, AlertKind, AppState, Lang, Sharing, WearableState } from './types'
+import type { ActivityEvent, AlertKind, AppState, Consultation, Lang, Sharing, WearableState } from './types'
+import { sampleMetrics } from '../wearable/metrics'
+import { clearVisitAudio } from '../doctor/audioStore'
 
 const STORAGE_KEY = 'apne:v1'
+
+/** A state saved by an older version of the app (on this phone, or on the other phone of the family) with the
+    defaults of what was added since. */
+export function upgrade(parsed: AppState, now = new Date()): AppState {
+  // Settings added after a phone first saved its state get their defaults.
+  const premium = parsed.settings.premium === true
+  const avatar = AASHNA_LOOKS.includes(parsed.settings.avatar) ? parsed.settings.avatar : 'braid'
+  // A voice picked by hand before each picture came with its own is dropped.
+  const { voice: _picked, ...settings } = parsed.settings as AppState['settings'] & { voice?: unknown }
+  const out = { ...parsed, settings: { ...settings, premium, avatar } }
+  // A phone saved before the band reported more than heart rate and steps: fill in today's readings.
+  if (!out.wearable.metrics) out.wearable = { ...out.wearable, metrics: sampleMetrics(now, out.wearable.steps) }
+  return out
+}
 
 function load(): AppState {
   const now = new Date()
@@ -17,13 +33,8 @@ function load(): AppState {
     if (raw) {
       const parsed = JSON.parse(raw) as AppState
       if (parsed.version === 1) {
-        // Settings added after a phone first saved its state get their defaults.
-        const premium = parsed.settings.premium === true
-        const avatar = AASHNA_LOOKS.includes(parsed.settings.avatar) ? parsed.settings.avatar : 'braid'
-        // A voice picked by hand before each picture came with its own is dropped.
-        const { voice: _picked, ...settings } = parsed.settings as AppState['settings'] & { voice?: unknown }
-        parsed.settings = { ...settings, premium, avatar }
-        return parsed.seededDay === dayKey(now) ? parsed : seedDay(parsed, now)
+        const up = upgrade(parsed, now)
+        return up.seededDay === dayKey(now) ? up : seedDay(up, now)
       }
     }
   } catch {
@@ -57,11 +68,24 @@ export function getState(): AppState {
   return state
 }
 
-export function setState(fn: (s: AppState) => AppState) {
+/** Who changed the state: this phone, or the family's other phone (through sync). */
+export type Origin = 'local' | 'remote'
+const changeListeners = new Set<(prev: AppState, next: AppState, origin: Origin) => void>()
+
+/** For sync: hears every change, and where it came from. */
+export function onStateChange(l: (prev: AppState, next: AppState, origin: Origin) => void): () => void {
+  changeListeners.add(l)
+  return () => changeListeners.delete(l)
+}
+
+export function setState(fn: (s: AppState) => AppState, origin: Origin = 'local') {
+  const prev = state
   state = fn(state)
+  if (state === prev) return
   persist()
   channel?.postMessage(state)
   emit()
+  for (const l of changeListeners) l(prev, state, origin)
 }
 
 function subscribe(l: () => void) {
@@ -160,6 +184,16 @@ export const actions = {
     })
   },
 
+  /** A doctor's visit she recorded: it reaches the family at once (if she shares her visits). */
+  addConsultation(c: Consultation) {
+    setState((s) => withEvent({ ...s, consultations: [c, ...s.consultations] }, { id: uid(), at: c.at + c.durationS * 1000, kind: 'consultation', doctor: c.doctor.name }))
+  },
+
+  /** The notes of a visit, written again after they failed the first time. */
+  replaceConsultation(c: Consultation) {
+    setState((s) => ({ ...s, consultations: s.consultations.map((x) => (x.id === c.id ? c : x)) }))
+  },
+
   /** Family approves a medicine the doctor prescribed: it becomes one of Amma's reminders. */
   addReminderFromConsultation(consultationId: string, medIndex: number) {
     setState((s) => {
@@ -202,6 +236,7 @@ export const actions = {
   },
 
   resetDemo() {
+    clearVisitAudio().catch(() => {}) // the recorded visits go with the visits themselves
     setState(() => createSampleState(new Date()))
   },
 }

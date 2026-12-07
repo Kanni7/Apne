@@ -1,5 +1,6 @@
 /* POST /api/stt — multipart form: audio (file), lang (en|hi|ta), keyterms (JSON array of names to listen for),
-   engine (sarvam | whisper). Returns what was said. The audio is not stored. */
+   engine (sarvam | whisper), mode (talk | visit: a piece of a recorded doctor's visit). Returns what was said.
+   The audio is not stored. */
 import type { Lang, SttEngine, SttResponse } from './_lib/contract.js'
 import { GroqError, whisper } from './_lib/groq.js'
 import { fail, json, methodNotAllowed, rateLimited, requireEnv } from './_lib/http.js'
@@ -14,6 +15,13 @@ const WHISPER_STEER: Record<Lang, string> = {
   hi: 'आशना, मेरी अगली दवा कब है? प्रिया को फ़ोन लगाइए।',
   ta: 'ஆஷ்னா, என் அடுத்த மாத்திரை எப்போது? பிரியாவுக்கு போன் போடுங்கள்.',
   en: 'Aashna, when is my next medicine? Please call Priya.',
+}
+
+/* For a doctor's visit: a doctor talking in the usual Indian mix, medicine names in English letters. */
+const VISIT_STEER: Record<Lang, string> = {
+  hi: 'नमस्ते, बताइए क्या तकलीफ़ है? BP थोड़ा high है। Telma 40 सुबह नाश्ते के बाद एक गोली लीजिए।',
+  ta: 'வணக்கம், என்ன பிரச்சனை? BP கொஞ்சம் அதிகமா இருக்கு. Telma 40 காலையில சாப்பாட்டுக்கு அப்புறம் ஒரு மாத்திரை.',
+  en: 'Good morning. Your BP is a little high. Take Telma 40, one tablet after breakfast.',
 }
 
 export default {
@@ -48,7 +56,8 @@ export default {
     const t0 = Date.now()
     try {
       if (engine === 'whisper') {
-        const text = await whisper(key, cleanAudio(audio), lang, `${keyterms.join(', ')}. ${WHISPER_STEER[lang]}`)
+        const steer = form.get('mode') === 'visit' ? VISIT_STEER : WHISPER_STEER
+        const text = await whisper(key, cleanAudio(audio), lang, `${keyterms.join(', ')}. ${steer[lang]}`)
         return json({ text, language: null, ms: Date.now() - t0 } satisfies SttResponse)
       }
       const r = await transcribe(key, audio, lang, keyterms)
