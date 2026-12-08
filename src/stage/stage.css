@@ -159,6 +159,26 @@
   border: 1px solid rgba(255, 244, 226, 0.1);
   backdrop-filter: blur(6px);
 }
+.panel-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.panel-card-head h2 {
+  margin-bottom: 0;
+}
+.panel-card-head .clip-fn-btn {
+  color: #f6ecdf;
+  background: rgba(255, 244, 226, 0.1);
+  border-color: rgba(255, 244, 226, 0.22);
+}
+.panel-card-head .clip-fn-btn.on {
+  background: var(--marigold);
+  border-color: var(--marigold);
+  color: #2b1a0c;
+}
 .panel-card h2 {
   font-family: var(--font-display);
   font-size: 17px;

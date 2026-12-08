@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { callsAashna } from './name'
+import { AASHNA_LOOKS, AVATAR_NAMES } from '../state/types'
+import { callsCompanion } from './name'
 import { createResampler } from './wav'
 import { checkSample, closeness, createSpotter, enrol, featuresOf, type WakeModel } from './wakeword'
 
@@ -118,11 +119,23 @@ describe('"Hi Aashna" on the phone', () => {
 describe('her name in what the speech service heard', () => {
   it('finds Aashna however it was spelled', () => {
     for (const t of ['Hi Aashna, call Priya.', 'hi ashna', 'Hey Asna what time is it', 'Hiashna', 'हाय आशना, मेरी दवा कब है?', 'आश्ना', 'ஹாய் ஆஷ்னா', 'ஆஷனா, மாத்திரை'])
-      expect(callsAashna(t), t).toBe(true)
+      expect(callsCompanion(t, 'braid'), t).toBe(true)
+  })
+  it('recognises only the addressed avatar across languages', () => {
+    for (const look of AASHNA_LOOKS) {
+      const names = AVATAR_NAMES[look]
+      for (const phrase of [`Hi ${names.en}`, `हाय ${names.hi}`, `ஹாய் ${names.ta}`]) {
+        expect(callsCompanion(phrase, look), phrase).toBe(true)
+        for (const other of AASHNA_LOOKS.filter(item => item !== look)) {
+          expect(callsCompanion(phrase + ', call ' + AVATAR_NAMES[other].en, other)).toBe(false)
+        }
+      }
+    }
+    expect(callsCompanion('banana', 'bun')).toBe(false)
   })
   it('does not find it where it is not', () => {
     for (const t of ['Hi Priya', 'What is the time now?', 'नमस्ते प्रिया जी', 'வணக்கம் அம்மா', 'Good morning, how are you?'])
-      expect(callsAashna(t), t).toBe(false)
+      expect(callsCompanion(t, 'braid'), t).toBe(false)
   })
 })
 

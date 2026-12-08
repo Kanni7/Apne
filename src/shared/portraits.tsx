@@ -1,8 +1,8 @@
-import { MEN, type AashnaLook } from '../state/types'
+import { AVATAR_NAMES, type AashnaLook } from '../state/types'
 
 export const portraits = {
   braid: {
-    name: { en: 'Aashna', hi: 'आशना', ta: 'ஆஷ்னா' },
+    name: AVATAR_NAMES.braid,
     skin: ['#eab38a', '#df9e74', '#bd7757'], neck: '#c98965', ear: '#cd8c69',
     kurta: '#ad5047', trim: '#ffd58d', paper: ['#fff4ce', '#f4cc88'],
     back: 'M43 78 C39 40 62 17 96 17 C136 9 158 40 158 80 C158 110 170 136 156 158 Q146 175 122 168 L65 162 Q35 157 41 130 Q47 106 43 78Z',
@@ -10,7 +10,7 @@ export const portraits = {
     strands: 'M53 66 Q61 37 88 31 M61 66 Q86 62 104 45 M126 34 Q145 44 148 63 M75 51 Q92 44 100 33',
   },
   curls: {
-    name: { en: 'Shruti', hi: 'श्रुति', ta: 'ஸ்ருதி' },
+    name: AVATAR_NAMES.curls,
     skin: ['#f3c39e', '#e4aa84', '#bb7d60'], neck: '#cc926f', ear: '#d69a79',
     kurta: '#302d34', trim: '#ece4d8', paper: ['#fff1d6', '#e9c6a2'],
     back: 'M42 82 C40 42 62 17 97 16 C132 11 157 34 159 73 C160 97 172 116 164 137 C159 153 171 166 156 185 L45 192 C31 179 39 163 33 151 C25 132 39 109 42 82Z',
@@ -18,7 +18,7 @@ export const portraits = {
     strands: 'M94 25 C87 44 60 47 52 76 M87 24 C62 32 48 49 46 75 M103 23 C111 41 138 44 148 67 M111 23 Q143 32 152 57 M46 103 Q47 119 41 139 M153 111 Q148 132 156 149',
   },
   bob: {
-    name: { en: 'Hermina', hi: 'हर्मिना', ta: 'ஹெர்மினா' },
+    name: AVATAR_NAMES.bob,
     skin: ['#dbab81', '#c68e66', '#a06b4f'], neck: '#ae7755', ear: '#bd845f',
     kurta: '#e3d8c6', trim: '#39373a', paper: ['#f8efda', '#d7c9ad'],
     back: 'M47 88 C40 42 62 17 97 17 C139 13 161 41 155 84 Q154 97 147 106 C165 104 170 117 167 130 C165 143 179 150 175 164 Q173 179 162 187 Q166 172 153 162 C138 150 147 136 135 123 Q124 117 113 122 L69 120 Q50 113 47 88Z',
@@ -26,7 +26,7 @@ export const portraits = {
     strands: 'M98 25 Q91 39 75 45 Q55 53 51 67 M108 25 C114 43 136 48 146 64 M117 26 Q136 37 146 52 M155 119 Q163 128 159 139 Q155 149 165 160',
   },
   bun: {
-    name: { en: 'Ana', hi: 'आना', ta: 'ஆனா' },
+    name: AVATAR_NAMES.bun,
     skin: ['#d79b70', '#bf815a', '#995e45'], neck: '#ab704f', ear: '#bd7e5a',
     kurta: '#455c98', trim: '#edc978', paper: ['#fff5dc', '#c9d7e8'],
     back: 'M44 86 Q39 32 82 22 Q123 6 149 46 Q160 62 155 96 Q177 105 169 129 Q159 152 134 139 L72 138 Q43 119 44 86Z',
@@ -34,7 +34,7 @@ export const portraits = {
     strands: 'M50 66 Q72 53 88 32 M57 67 Q80 56 94 35 M106 31 Q117 50 140 58 M115 30 Q128 43 142 49',
   },
   ponytail: {
-    name: { en: 'Noor', hi: 'नूर', ta: 'நூர்' },
+    name: AVATAR_NAMES.ponytail,
     skin: ['#e7ab82', '#cc8e68', '#ad6a50'], neck: '#b97958', ear: '#cd906d',
     kurta: '#b76641', trim: '#ffdf9f', paper: ['#fff1d8', '#f1c5b0'],
     back: 'M49 59 Q26 51 25 82 Q24 102 31 117 Q38 138 21 146 Q40 154 48 138 Q54 154 43 162 Q70 157 66 130 L133 131 Q159 112 155 71 Q153 24 107 19 Q66 11 49 59Z',
@@ -42,7 +42,7 @@ export const portraits = {
     strands: 'M53 61 Q56 41 75 33 M88 29 Q102 47 119 52 M110 29 Q128 34 139 49 M34 83 Q30 98 39 119',
   },
   beta: {
-    name: MEN.beta.name,
+    name: AVATAR_NAMES.beta,
     skin: ['#e3a982', '#d09068', '#aa6c4e'], neck: '#bd7d5b', ear: '#c98866',
     kurta: '#2f6f68', trim: '#f3d08a', paper: ['#eef6ee', '#bcd6c4'],
     back: 'M47 90 C40 50 64 20 100 18 C136 20 160 50 153 90 Q150 72 142 62 L58 62 Q50 72 47 90Z',
@@ -50,7 +50,7 @@ export const portraits = {
     strands: 'M74 38 Q98 28 128 32 M66 48 Q90 37 116 39 M120 28 Q138 32 146 46',
   },
   karan: {
-    name: MEN.karan.name,
+    name: AVATAR_NAMES.karan,
     skin: ['#cd9e79', '#af7e5f', '#855e4c'], neck: '#a47457', ear: '#ad7d60',
     kurta: '#25232d', trim: '#d3c6ae', paper: ['#eae8e2', '#bfc6cb'],
     back: 'M47 91 C39 74 35 54 43 38 C52 17 76 11 102 14 C137 9 158 31 156 64 Q155 83 148 100 L144 84 L57 84 L53 101Z',

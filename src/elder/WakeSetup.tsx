@@ -6,16 +6,17 @@ import { MicError, startRecording, type Recording } from '../voice/recorder'
 import { useWake, wakeActions } from '../voice/wakeStore'
 import { checkSample, enrol, featuresOf, type Frame } from '../voice/wakeword'
 import { wavSamples } from '../voice/wav'
+import type { AashnaLook } from '../state/types'
 import { Switch } from './ui'
 
 const NEEDED = 3
 const MAX_TRIES = 8
 
 /** Settings → "Call me by name": teach Aashna her voice once, then turn hands-free on or off. */
-export function WakeSetup({ t }: { t: T }) {
-  const wake = useWake()
+export function WakeSetup({ t, look }: { t: T; look: AashnaLook }) {
+  const wake = useWake(look)
   const [teaching, setTeaching] = useState(false)
-  if (teaching) return <WakeTeach t={t} onClose={() => setTeaching(false)} />
+  if (teaching) return <WakeTeach look={look} t={t} onClose={() => setTeaching(false)} />
   if (!wake.model)
     return (
       <article className="setting-card">
@@ -33,7 +34,7 @@ export function WakeSetup({ t }: { t: T }) {
   return (
     <>
       <div className="share-list">
-        <Switch on={wake.on} onChange={wakeActions.setOn} label={t('wakeSwitch')} sub={t('wakeAbout')} onText={t('switchOn')} offText={t('switchOff')} />
+        <Switch on={wake.on} onChange={(on) => wakeActions.setOn(look, on)} label={t('wakeSwitch')} sub={t('wakeAbout')} onText={t('switchOn')} offText={t('switchOff')} />
       </div>
       <p className="voice-hint">
         {t('wakeNote')}{' '}
@@ -47,7 +48,7 @@ export function WakeSetup({ t }: { t: T }) {
 
 /** Three times "Hi Aashna", each one checked; one that sounds unlike the others is asked for again. It starts
     listening as soon as it opens (the tap that opened it allows the microphone and sound). */
-function WakeTeach({ t, onClose }: { t: T; onClose: () => void }) {
+function WakeTeach({ t, look, onClose }: { t: T; look: AashnaLook; onClose: () => void }) {
   const [count, setCount] = useState(0)
   const [phase, setPhase] = useState<'ready' | 'listening' | 'done'>('listening')
   const [note, setNote] = useState<StringKey | null>(null)
@@ -78,6 +79,7 @@ function WakeTeach({ t, onClose }: { t: T; onClose: () => void }) {
         return
       }
       const frames = featuresOf(await wavSamples(wav))
+      if (!alive()) return
       const check = checkSample(frames)
       if (check !== 'ok') {
         setNote(check === 'short' ? 'wakeShort' : 'wakeLong')
@@ -90,7 +92,7 @@ function WakeTeach({ t, onClose }: { t: T; onClose: () => void }) {
       if (next.length < NEEDED) return listen(id, tries + 1)
       const result = enrol(next)
       if (result.ok) {
-        wakeActions.save(result.model)
+        wakeActions.save(look, result.model)
         setPhase('done')
         return
       }

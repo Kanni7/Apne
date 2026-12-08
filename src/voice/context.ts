@@ -3,7 +3,7 @@ import type { ChatContext } from '../../api/_lib/contract'
 import { loc } from '../i18n'
 import { dosesForDay } from '../state/selectors'
 import { clockLabel, hhmmOf, longDate, toMinutes } from '../state/time'
-import { manOf, type AppState, type Lang } from '../state/types'
+import { AVATAR_NAMES, manOf, type AppState, type Lang } from '../state/types'
 
 const DAY = 86_400_000
 
@@ -53,13 +53,8 @@ function healthLine(state: AppState): string {
 
 /** Names the recogniser should expect: Aashna (or Beta or Karan), the family, the medicines. Sarvam accepts up to 50. */
 export function keytermsFor(state: AppState, lang: Lang): string[] {
-  const terms = new Set<string>(['Aashna', 'APNE', 'Doctor mode'])
-  if (lang !== 'en') terms.add(lang === 'hi' ? 'आशना' : 'ஆஷ்னா')
-  const man = manOf(state.settings.avatar)
-  if (man) {
-    terms.add(man.name.en)
-    terms.add(loc(man.name, lang))
-  }
+  const name = AVATAR_NAMES[state.settings.avatar]
+  const terms = new Set<string>([name.en, name[lang], 'APNE', 'Doctor mode'])
   for (const c of state.contacts) {
     terms.add(c.name.en)
     terms.add(loc(c.name, lang))

@@ -1,4 +1,4 @@
-import { Check, Ear, Grid3x3, Images, Phone, Pill, ShoppingBasket } from 'lucide-react'
+import { ArrowUpRight, Check, Ear, Grid3x3, Images, Phone, Pill, Rotate3d, ShoppingBasket } from 'lucide-react'
 import { LANG_NAMES, loc, type StringKey, type T } from '../i18n'
 import { Aashna } from '../shared/Aashna'
 import { portraits } from '../shared/portraits'
@@ -205,7 +205,18 @@ export function SettingsScreen({ state, t, lang, back, onSwitchToFamily }: Scree
         <p className="voice-hint">{premium ? t('voiceHear') : `${t('voiceHear')} · ${t('plusLocked')}`}</p>
 
         <h2 className="e-section">{t('wakeTitle')}</h2>
-        <WakeSetup t={t} />
+        <WakeSetup key={look} look={look} t={t} />
+
+        <a className="setting-card setting-link" href="?view=clip" target="_blank" rel="noopener">
+          <span className="setting-icon clip">
+            <Rotate3d size={28} strokeWidth={2.3} aria-hidden="true" />
+          </span>
+          <div className="setting-body">
+            <h3 className="setting-title">{t('exploreClip')}</h3>
+            <p className="setting-sub">{t('exploreClipSub')}</p>
+          </div>
+          <ArrowUpRight className="setting-go" size={24} strokeWidth={2.4} aria-hidden="true" />
+        </a>
 
         <article className="setting-card">
           <span className="setting-icon">

@@ -17,7 +17,7 @@ import { soundsLikeEmergency } from './emergency'
 import { engines } from './engines'
 import { PhoneVoiceError, phoneTtsAvailable, sayOnPhone, unlockPhoneVoice } from './phoneTts'
 import { play, type Playback } from './player'
-import { callsAashna } from './name'
+import { callsCompanion } from './name'
 import { MicError, startRecording, type Recording } from './recorder'
 import { forPhoneVoice } from './sayEnglish'
 import { speakCached } from './voiceCache'
@@ -149,7 +149,7 @@ export function useConversation(handlers: ConversationHandlers) {
         heard = (await transcribe(audio, lang, keytermsFor(state, lang), state.settings.premium ? 'sarvam' : 'whisper')).text
         if (!live()) return
         // Her name is not in it: the TV or another voice only sounded like her call. Say nothing.
-        if (heard && !callsAashna(heard)) {
+        if (!heard || !callsCompanion(heard, state.settings.avatar)) {
           console.info('[aashna] that was not her name:', heard)
           return void show(id, IDLE)
         }

@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useT } from '../i18n'
 import { useNow, useScreenAwake, useVisible } from '../shared/hooks'
 import { dosesForDay, openAlert } from '../state/selectors'
-import { useAppState } from '../state/store'
+import { playClipCue } from '../clip/sounds'
+import { clipAction } from '../wearable/clipActions'
+import { onClipPress } from '../wearable/clipBus'
+import { actions, useAppState } from '../state/store'
 import { manOf, type Contact } from '../state/types'
 import { audioContext } from '../voice/audio'
 import { unlockPhoneVoice } from '../voice/phoneTts'
@@ -31,7 +34,7 @@ export type HandsFree = 'off' | 'listening' | 'touch' | 'blocked'
 export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }) {
   const state = useAppState()
   const lang = state.settings.elderLang
-  const t = useT(lang, !!manOf(state.settings.avatar))
+  const t = useT(lang, !!manOf(state.settings.avatar), state.settings.avatar)
   const now = useNow(15_000)
   const [route, setRoute] = useState<ElderRoute>('home')
   const [sosAt, setSosAt] = useState<number | null>(null)
@@ -78,7 +81,7 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
 
   // Hands-free: listen for "Hi Aashna" while the app is on screen and Aashna is free. Not in Settings, where her
   // voice samples are recorded, and not during a call or an alarm.
-  const wake = useWake()
+  const wake = useWake(state.settings.avatar)
   const visible = useVisible()
   const handsFree = wake.on && wake.model !== null
   const [touched, setTouched] = useState(() => navigator.userActivation?.hasBeenActive ?? true)
@@ -108,6 +111,7 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
     let gone = false
     listenForName(wake.model, {
       onCall: (call) => {
+        if (gone) return call.cancel()
         setRoute('home')
         answer.current(call)
       },
@@ -138,6 +142,73 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
   // A wristband notice: shown like a reminder (waits for the same things), before any medicine reminder.
   const notice = unansweredNotices(state.notices, now.getTime())[0]
   const quiet = !alert && !state.fallCheck && sosAt === null && !calling && !recording && convo.talk.phase === 'idle'
+
+  const acknowledged = alert?.status === 'acknowledged' ? alert.id : null
+  const lastAcknowledged = useRef(acknowledged)
+  useEffect(() => {
+    if (acknowledged && acknowledged !== lastAcknowledged.current && state.wearable.connected) {
+      playClipCue('acknowledged')
+    }
+    lastAcknowledged.current = acknowledged
+  }, [acknowledged, state.wearable.connected])
+
+  const activeAlert = alert?.status === 'active' ? alert.id : null
+  const lastActiveAlert = useRef(activeAlert)
+  useEffect(() => {
+    if (activeAlert && activeAlert !== lastActiveAlert.current && state.wearable.connected) {
+      playClipCue('sos')
+    }
+    lastActiveAlert.current = activeAlert
+  }, [activeAlert, state.wearable.connected])
+
+  const fallId = state.fallCheck?.id ?? null
+  const lastFall = useRef(fallId)
+  useEffect(() => {
+    if (fallId && fallId !== lastFall.current && state.wearable.connected) {
+      playClipCue('fall')
+    }
+    lastFall.current = fallId
+  }, [fallId, state.wearable.connected])
+
+  const lowBattery = state.wearable.connected && state.wearable.battery < 20
+  const lastLowBattery = useRef(lowBattery)
+  useEffect(() => {
+    if (lowBattery && !lastLowBattery.current) playClipCue('lowBattery')
+    lastLowBattery.current = lowBattery
+  }, [lowBattery])
+
+  const clipConnected = state.wearable.connected
+  const lastConnected = useRef(clipConnected)
+  useEffect(() => {
+    if (clipConnected !== lastConnected.current) {
+      playClipCue(clipConnected ? 'connected' : 'disconnected')
+    }
+    lastConnected.current = clipConnected
+  }, [clipConnected])
+
+  const reminderVisible = showReminder && !(quiet && notice)
+  useEffect(() => onClipPress(button => {
+    const action = clipAction(button, {
+      sosAt, alert: !!alert, fallCheck: !!state.fallCheck,
+      canTalk: !calling && !recording && !notice && !reminderVisible,
+    })
+    if (action === 'countdown') {
+      playClipCue('help')
+      cancel()
+      setSosAt(at => at ?? Date.now())
+    } else if (action === 'cancel') {
+      playClipCue('cancel')
+      setSosAt(null)
+    } else if (action === 'okay') {
+      playClipCue('confirm')
+      actions.fallCheckOk()
+    }
+    else if (action === 'talk') {
+      playClipCue(convo.talk.phase === 'listening' ? 'confirm' : 'talk')
+      setRoute('home')
+      convo.press()
+    }
+  }))
 
   const handsFreeState: HandsFree = !handsFree ? 'off' : micBlocked ? 'blocked' : touched ? 'listening' : 'touch'
 
@@ -170,7 +241,7 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
         {screen}
       </div>
       {quiet && notice && <HealthNoticeOverlay notice={notice} state={state} t={t} lang={lang} onCall={call} />}
-      {showReminder && !(quiet && notice) && <DoseAlarm doses={ringingNow} t={t} lang={lang} />}
+      {reminderVisible && <DoseAlarm doses={ringingNow} t={t} lang={lang} />}
       {calling && <CallingOverlay contact={calling} t={t} lang={lang} onEnd={() => setCalling(null)} />}
       {sosAt !== null && !alert && <SosCountdown startedAt={sosAt} t={t} onClose={() => setSosAt(null)} />}
       {state.fallCheck && !alert && <FallCheckOverlay key={state.fallCheck.id} check={state.fallCheck} state={state} t={t} lang={lang} />}

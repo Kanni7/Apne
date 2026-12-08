@@ -11,6 +11,8 @@ import type { Lang } from '../state/types'
 import { chime } from '../voice/chime'
 import type { Playback } from '../voice/player'
 import { voiceOut } from '../voice/useConversation'
+import { playClipCue } from '../clip/sounds'
+import { onClipPress } from '../wearable/clipBus'
 import { alarmActions, MAX_SAYS, REPEAT_MS } from './alarm'
 
 /** What Aashna says for one dose: "It's time for your Telma 40. 1 tablet, after breakfast." */
@@ -58,6 +60,13 @@ export function DoseAlarm({ doses, t, lang }: { doses: Dose[]; t: T; lang: Lang 
     // Said after the reminder has gone, so nothing cuts it short.
     if (list.length === doses.length) void voiceOut(t('alarmDone'), lang, () => {}).catch(() => {})
   }
+  // Mirror the primary confirmation on the visible reminder, including a grouped reminder.
+  useEffect(() => onClipPress(button => {
+    if (button === 'yes') {
+      playClipCue('confirm')
+      took(doses)
+    }
+  }))
   const many = doses.length > 1
 
   return (

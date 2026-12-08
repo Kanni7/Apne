@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { ElderApp } from './elder/ElderApp'
 import { FamilyApp } from './family/FamilyApp'
 import { Aashna } from './shared/Aashna'
@@ -45,6 +45,7 @@ function RolePicker({ choose }: { choose: (r: Role) => void }) {
           நான் குடும்பத்தினர்
         </span>
       </button>
+      <a className="clip-link" href="?view=clip">Explore the APNE Clip</a>
     </div>
   )
 }
@@ -53,7 +54,16 @@ function RolePicker({ choose }: { choose: (r: Role) => void }) {
  * Laptop or big screen → the demo stage: both phones and the wristband panel, or one framed phone with ?view=elder|family.
  * A real phone → one app, full screen, chosen once and remembered (or forced with ?view=).
  */
+const ClipExplorer = lazy(() => import('./clip/ClipModel').then(m => ({ default: m.ClipExplorer })))
+
 export default function App() {
+  if (new URLSearchParams(location.search).get('view') === 'clip') {
+    return <Suspense fallback={<p>Loading clip…</p>}><ClipExplorer /></Suspense>
+  }
+  return <Phones />
+}
+
+function Phones() {
   const wide = useMedia('(min-width: 1000px) and (min-height: 620px)')
   const [role, setRole] = useState<View>(readView)
   const param = new URLSearchParams(window.location.search).get('view')

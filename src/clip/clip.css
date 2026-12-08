@@ -1,0 +1,57 @@
+.clip-model canvas,.clip-poster { width:100%; height:215px; display:block; border-radius:16px; background:radial-gradient(ellipse at 50% 38%,#fffdf7,#e9dfd0); }
+.clip-model canvas { touch-action:none; cursor:grab; }
+.clip-model canvas:active { cursor:grabbing; }
+.clip-model canvas[hidden] { display:none; }
+.clip-poster { object-fit:contain; }
+.clip-keys,.clip-finish { display:flex; justify-content:center; gap:.45rem; flex-wrap:wrap; margin:.65rem 0; }
+.clip-keys button,.clip-finish select { font:inherit; border:1px solid var(--line-2); border-radius:9px; padding:.5rem .8rem; background:var(--card); color:var(--ink); }
+/* Talk and Yes are pills; Help is a triangle whose base lines up with the pills' bottom edge, like on the clip,
+   and whose word sits on the same line as theirs. */
+.clip-keys { align-items:flex-end; flex-wrap:nowrap; }
+.clip-keys .clip-key { color:white; flex:1 1 0; min-width:0; min-height:42px; font-weight:700; }
+.clip-keys .clip-key.help { flex:0 0 104px; height:60px; min-height:0; position:relative; background:transparent; border:0; border-radius:0; padding:0 0 13px; display:inline-flex; align-items:flex-end; justify-content:center; font-size:.92rem; line-height:1; }
+.clip-key.help > span { position:relative; z-index:1; text-shadow:0 1px 2px rgba(60,14,6,.35); }
+.clip-tri { position:absolute; inset:0; width:100%; height:100%; fill:#a4442f; stroke:var(--line-2); stroke-width:1; pointer-events:none; overflow:visible; filter:drop-shadow(0 3px 0 rgba(0,0,0,.38)); }
+/* Keys you can feel: each sits on a 3px ledge. Pressing drops it onto the ledge quickly; letting go springs it
+   back up with a small overshoot, in step with the key on the 3D model. */
+.clip-keys .clip-key:not(.help), .clip-key.help > span, .clip-tri {
+  transition: transform 240ms cubic-bezier(.34,1.7,.55,1), box-shadow 240ms cubic-bezier(.34,1.7,.55,1), filter 240ms ease, fill 120ms ease;
+}
+.clip-keys .clip-key:not(.help) { box-shadow:0 3px 0 rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.16); -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+.clip-keys .clip-key:not(.help):active:not(:disabled) { transform:translateY(3px); box-shadow:0 0 0 rgba(0,0,0,.38), inset 0 2px 5px rgba(0,0,0,.32); transition-duration:55ms; transition-timing-function:cubic-bezier(.2,.8,.3,1); }
+.clip-key.help { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+.clip-key.help:active:not(:disabled) > span, .clip-key.help:active:not(:disabled) .clip-tri { transform:translateY(3px); transition-duration:55ms; transition-timing-function:cubic-bezier(.2,.8,.3,1); }
+.clip-key.help:active:not(:disabled) .clip-tri { fill:#933b28; filter:drop-shadow(0 0 0 rgba(0,0,0,.38)); }
+@media (prefers-reduced-motion: reduce) {
+  .clip-keys .clip-key:not(.help), .clip-key.help > span, .clip-tri { transition:none; }
+}
+.clip-key.help:focus-visible { outline:none; }
+.clip-key.help:focus-visible .clip-tri { stroke:var(--marigold); stroke-width:2.5; }
+.clip-key.talk { background:#21513f; border-radius:999px; } .clip-key.yes { background:#21305a; border-radius:999px; }
+.clip-key:disabled { opacity:.5; }
+.clip-explorer { max-width:700px; margin:auto; padding:clamp(16px,4vw,40px); height:100dvh; overflow:auto; }
+.clip-explorer h1 { margin:.6em 0; font-family:var(--font-display); }
+.clip-explorer canvas,.clip-explorer .clip-poster { height:clamp(220px,52dvh,520px); }
+.clip-link,.clip-explorer a { color:var(--terracotta); font-weight:700; text-decoration-thickness:1px; text-underline-offset:4px; }
+.clip-finish label { display:grid; gap:4px; }
+.panel .clip-link { display:inline-flex; align-items:center; gap:4px; margin:2px 0 12px; font-size:13.5px; color:#f6cb91; text-decoration:none; border-bottom:1px solid rgba(246,203,145,.35); padding-bottom:1px; }
+.panel .clip-link:hover { border-bottom-color:#f6cb91; }
+.clip-play { align-self:end; min-height:44px; padding:.5rem 1rem; border-radius:9px; color:var(--card); background:var(--leaf); font-weight:700; }
+.clip-cue-note { text-align:center; color:var(--ink-2); font-size:.92rem; margin:.15rem 0 .65rem; }
+.clip-cue-grid { display:flex; flex-wrap:wrap; justify-content:center; gap:.45rem; margin:.5rem 0 1rem; }
+.clip-cue-chip { font:inherit; font-size:.9rem; border:1px solid var(--line-2); border-radius:999px; padding:.42rem .85rem; background:var(--card); color:var(--ink); }
+.clip-cue-chip.active { background:var(--leaf); color:var(--card); border-color:var(--leaf); font-weight:700; }
+.clip-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.clip-fn-btn { font:inherit; font-size:.82rem; font-weight:700; padding:.3rem .7rem; border-radius:999px; border:1px solid var(--line-2); background:var(--card); color:var(--ink); transition:background .14s ease, border-color .14s ease; }
+.clip-fn-btn.on { background:var(--marigold); border-color:var(--marigold); color:#2b1a0c; }
+.clip-fn-box { margin:.55rem 0 .85rem; padding:.7rem .85rem; border-radius:12px; border:1px solid var(--line-2); background:var(--card); display:grid; gap:.55rem; font-size:.82rem; line-height:1.38; color:var(--ink); }
+.clip-fn-box.dark { background:rgba(255,244,226,.08); border-color:rgba(255,244,226,.16); color:#f6ecdf; }
+.clip-fn-item { display:grid; gap:2px; }
+.clip-fn-title { display:flex; align-items:center; gap:6px; font-weight:700; }
+.clip-fn-dot { width:9px; height:9px; border-radius:50%; flex:none; }
+.clip-fn-dot.help { background:#c24b33; border-radius:0; clip-path:polygon(50% 6%,98% 94%,2% 94%); }
+.clip-fn-dot.talk { background:#2d7a5a; }
+.clip-fn-dot.yes { background:#2b478b; }
+.clip-fn-desc { color:inherit; }
+.clip-fn-cases { color:var(--ink-2); font-size:.76rem; }
+.clip-fn-box.dark .clip-fn-cases { color:rgba(246,236,223,.7); }

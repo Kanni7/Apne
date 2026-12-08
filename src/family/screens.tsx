@@ -1,5 +1,6 @@
 import {
   Activity,
+  ArrowUpRight,
   AudioLines,
   AudioWaveform,
   BatteryMedium,
@@ -15,6 +16,7 @@ import {
   HeartPulse,
   Moon,
   Pill,
+  Rotate3d,
   RotateCcw,
   Siren,
   Stethoscope,
@@ -98,7 +100,7 @@ function HealthSection({ state, her }: { state: AppState; her: string }) {
   const m = state.wearable.metrics
   return (
     <>
-      <h2 className="f-section">Health</h2>
+      <h2 className="f-section">Health · Simulated watch data</h2>
       <div className="f-stack">
         <section className="f-card">
           <h3 className="f-card-label">
@@ -294,7 +296,7 @@ export function TodayScreen({ state, now, openVisit, onConnect }: P & { openVisi
 
         <section className="f-card">
           <h3 className="f-card-label">
-            <HeartPulse size={16} aria-hidden="true" /> Wristband
+            <HeartPulse size={16} aria-hidden="true" /> Simulated watch data
           </h3>
           {state.sharing.wristband ? (
             w.connected ? (
@@ -679,6 +681,18 @@ export function FamilySettings({ state, onSwitchToElder }: { state: AppState; on
         ))}
         <p className="f-muted f-share-note">Only {her} can change this, from her own phone.</p>
       </div>
+
+      <h2 className="f-section">{her}’s clip</h2>
+      <a className="f-card f-link-card" href="?view=clip" target="_blank" rel="noopener">
+        <span className="f-link-icon">
+          <Rotate3d size={20} strokeWidth={2.2} aria-hidden="true" />
+        </span>
+        <span className="f-link-text">
+          <strong>Explore the APNE Clip</strong>
+          <span className="f-muted">The three buttons, the lights and the sounds, in 3D</span>
+        </span>
+        <ArrowUpRight size={18} strokeWidth={2.2} aria-hidden="true" className="f-link-go" />
+      </a>
 
       <h2 className="f-section">Plan</h2>
       <div className="f-card f-share">

@@ -5,7 +5,8 @@
 import { actions, getState } from '../state/store'
 import { activityFromSteps } from './metrics'
 import type { HealthNoticeKind } from '../state/types'
-import type { WearableEvent, WearableSource } from './types'
+import { emitClipPress } from './clipBus'
+import type { ClipButton, WearableEvent, WearableSource } from './types'
 
 export class SimulatedWristband implements WearableSource {
   readonly kind = 'simulator' as const
@@ -62,6 +63,10 @@ export class SimulatedWristband implements WearableSource {
     this.emit({ type: 'reading', at: Date.now(), heartRate: Math.round(this.hr), steps: this.steps, battery: this.battery, metrics })
   }
 
+  pressButton(button: ClipButton) {
+    if (this.connected && getState().wearable.connected) this.emit({ type: 'button', at: Date.now(), button })
+  }
+
   setConnected(connected: boolean) {
     this.connected = connected
     this.emit({ type: 'connection', at: Date.now(), connected })
@@ -116,6 +121,8 @@ export function connectWearable(source: WearableSource): () => void {
       })
     } else if (e.type === 'connection') {
       actions.updateWearable({ connected: e.connected, lastSync: e.at })
+    } else if (e.type === 'button') {
+      emitClipPress(e.button)
     } else if (e.type === 'fall') {
       actions.startFallCheck()
     }

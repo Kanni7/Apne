@@ -1,28 +1,53 @@
-import { BellRing, Bluetooth, BluetoothOff, HeartPulse, PersonStanding, RotateCcw } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { BellRing, Bluetooth, BluetoothOff, PersonStanding, RotateCcw } from 'lucide-react'
 import { alarmActions } from '../elder/alarm'
-import { dosesForDay } from '../state/selectors'
+import { dosesForDay, openAlert } from '../state/selectors'
 import { clockLabel } from '../state/time'
 import { LANG_NAMES } from '../i18n'
 import { actions, useAppState } from '../state/store'
-import { LANGS } from '../state/types'
+import { AVATAR_NAMES, LANGS } from '../state/types'
 import { useWake, wakeActions } from '../voice/wakeStore'
 import { syncConfigured, useSync } from '../sync/sync'
 import { showCode } from '../sync/wire'
+import { ClipFunctionsButton, ClipFunctionsList } from '../clip/ClipFunctions'
+import { clipLight } from '../wearable/clipActions'
 import { simulator } from '../wearable/simulator'
+
+const ClipModel = lazy(() => import('../clip/ClipModel'))
 
 /** The presenter's controls beside the phones: free or premium, the parent's language, hands-free, and the wristband. */
 export function WearablePanel() {
   const state = useAppState()
+  const [showFunctions, setShowFunctions] = useState(false)
   const w = state.wearable
   const { premium } = state.settings
+  const alert = openAlert(state.alerts)
   const busy = !!state.fallCheck || state.alerts.some((a) => a.status !== 'resolved')
-  const wake = useWake()
+  const look = state.settings.avatar
+  const wake = useWake(look)
   const sync = useSync()
   // The dose the reminder button rings: the next one not taken (or, late in the day, one she missed).
   const doses = dosesForDay(state, new Date())
   const next = doses.find((d) => d.status === 'upcoming') ?? doses.find((d) => d.status === 'missed' || d.status === 'due')
   return (
     <aside className="panel">
+      <section className="panel-card">
+        <div className="panel-card-head">
+          <h2>APNE Clip</h2>
+          <ClipFunctionsButton open={showFunctions} onToggle={() => setShowFunctions(v => !v)} />
+        </div>
+        {showFunctions && <ClipFunctionsList className="dark" />}
+        <Suspense fallback={<p>Loading clip…</p>}>
+          <ClipModel light={clipLight(alert, !!state.fallCheck)}
+            lowBattery={w.battery < 20} disabled={!w.connected} onPress={button => simulator.pressButton(button)} />
+        </Suspense>
+        <p className="panel-note" aria-live="polite">{!w.connected ? 'Clip offline' : alert?.status === 'acknowledged' ? 'Family acknowledged' : alert ? 'Help requested' : state.fallCheck ? 'Checking for a fall' : 'Clip connected'} · {Math.round(w.battery)}% battery</p>
+        <p className="panel-note">Simulated · {w.steps.toLocaleString('en-IN')} steps · {w.metrics.noiseDb} dB</p>
+        <a className="clip-link" href="?view=clip" target="_blank" rel="noopener">Explore the APNE Clip <span aria-hidden="true">↗</span></a>
+        <button type="button" className="panel-btn" onClick={() => simulator.triggerFall()} disabled={!w.connected || busy}><PersonStanding size={18}/> Simulate a fall</button>
+        <button type="button" className="panel-btn" onClick={() => simulator.setConnected(!w.connected)}>{w.connected ? <BluetoothOff size={16}/> : <Bluetooth size={16}/>} {w.connected ? 'Disconnect clip' : 'Reconnect clip'}</button>
+      </section>
+
       <section className="panel-card">
         <h2>Version</h2>
         <div className="panel-seg two" role="radiogroup" aria-label="Version">
@@ -48,13 +73,13 @@ export function WearablePanel() {
       </section>
 
       <section className="panel-card">
-        <h2>“Hi Aashna”</h2>
+        <h2>“Hi {AVATAR_NAMES[look].en}”</h2>
         {wake.model && (
           <div className="panel-seg two" role="radiogroup" aria-label="Hands-free">
-            <button type="button" role="radio" aria-checked={!wake.on} className={wake.on ? '' : 'on'} onClick={() => wakeActions.setOn(false)}>
+            <button type="button" role="radio" aria-checked={!wake.on} className={wake.on ? '' : 'on'} onClick={() => wakeActions.setOn(look, false)}>
               Off
             </button>
-            <button type="button" role="radio" aria-checked={wake.on} className={wake.on ? 'on' : ''} onClick={() => wakeActions.setOn(true)}>
+            <button type="button" role="radio" aria-checked={wake.on} className={wake.on ? 'on' : ''} onClick={() => wakeActions.setOn(look, true)}>
               On
             </button>
           </div>
@@ -73,28 +98,8 @@ export function WearablePanel() {
       </section>
 
       <section className="panel-card">
-        <h2>Wristband simulator</h2>
-        <div className="band-live">
-          <span className={`band-heart${w.connected ? '' : ' off'}`}>
-            <HeartPulse size={22} aria-hidden="true" />
-          </span>
-          <span className="band-hr">{w.connected ? w.heartRate : '—'}</span>
-          <span className="band-unit">bpm</span>
-          <span className="band-batt">{Math.round(w.battery)}%</span>
-        </div>
-        {w.connected && (
-          <p className="panel-note band-more">
-            SpO₂ {w.metrics.spo2}% · {w.steps.toLocaleString('en-IN')} steps · {w.metrics.noiseDb} dB
-          </p>
-        )}
-        <button type="button" className="panel-btn primary" onClick={() => simulator.triggerFall()} disabled={!w.connected || busy}>
-          <PersonStanding size={18} aria-hidden="true" /> Simulate a fall
-        </button>
-        <button type="button" className="panel-btn" onClick={() => simulator.setConnected(!w.connected)}>
-          {w.connected ? <BluetoothOff size={16} aria-hidden="true" /> : <Bluetooth size={16} aria-hidden="true" />}
-          {w.connected ? 'Disconnect band' : 'Reconnect band'}
-        </button>
-        <p className="panel-note band-trouble-h">Make the band notice</p>
+        <h2>Simulated watch data</h2>
+        <p className="panel-note band-trouble-h">Trigger a watch reading</p>
         <div className="band-trouble">
           <button type="button" className="panel-btn" onClick={() => simulator.reportTrouble('spo2_low')} disabled={!w.connected || busy}>
             Low oxygen

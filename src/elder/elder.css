@@ -1008,6 +1008,27 @@
   font-size: var(--fs-m);
   font-weight: 700;
 }
+.setting-link {
+  align-items: center;
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform var(--t-fast) var(--ease);
+}
+.setting-link:active {
+  transform: scale(0.98);
+}
+.setting-icon.clip {
+  background: var(--terracotta-soft);
+  color: var(--terracotta);
+}
+.setting-body {
+  flex: 1;
+  min-width: 0;
+}
+.setting-go {
+  flex: none;
+  color: var(--ink-3);
+}
 .setting-sub {
   font-size: var(--fs-xs);
   color: var(--ink-2);

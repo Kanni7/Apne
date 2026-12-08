@@ -24,6 +24,16 @@ export const MEN = {
   beta: { name: { en: 'Beta', hi: 'बेटा', ta: 'பேட்டா' } },
   karan: { name: { en: 'Karan', hi: 'करण', ta: 'கரண்' } },
 } as const satisfies Partial<Record<AashnaLook, { name: Localized }>>
+export const AVATAR_NAMES = {
+  braid: { en: 'Aashna', hi: 'आशना', ta: 'ஆஷ்னா' },
+  curls: { en: 'Shruti', hi: 'श्रुति', ta: 'ஸ்ருதி' },
+  bob: { en: 'Hermina', hi: 'हर्मिना', ta: 'ஹெர்மினா' },
+  bun: { en: 'Ana', hi: 'आना', ta: 'ஆனா' },
+  ponytail: { en: 'Noor', hi: 'नूर', ta: 'நூர்' },
+  beta: MEN.beta.name,
+  karan: MEN.karan.name,
+} as const satisfies Record<AashnaLook, Localized>
+
 export type ManLook = keyof typeof MEN
 
 export function manOf(look: AashnaLook): (typeof MEN)[ManLook] | null {

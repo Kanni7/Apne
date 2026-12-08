@@ -1,4 +1,4 @@
-import { Check, PhoneOff } from 'lucide-react'
+import { AlertTriangle, Check, PhoneOff } from 'lucide-react'
 import { loc, type T } from '../i18n'
 import { Aashna } from '../shared/Aashna'
 import { Avatar, CountdownRing } from '../shared/bits'
@@ -66,6 +66,7 @@ export function FallCheckOverlay({ check, state, t, lang }: { check: FallCheck; 
             {t('imOkay')}
           </button>
           <button type="button" className="big-btn alert wide tall" onClick={() => actions.raiseAlert('fall')}>
+            <AlertTriangle size={24} strokeWidth={2.5} aria-hidden="true" />
             {t('needHelp')}
           </button>
         </div>
