@@ -80,7 +80,7 @@ export async function startVisit(lang: Lang, keyterms: string[], engine: SttEngi
         const piece = { t: Math.round(chunk.startS), dur, text }
         pieces.push(piece)
         cb.onPiece(piece)
-        if (open && !heardOff && saysDoctorModeOff(text)) {
+        if (open && !heardOff && saysDoctorModeOff(text, lang)) {
           heardOff = true
           cb.onOff()
         }

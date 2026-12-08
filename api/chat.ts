@@ -1,11 +1,11 @@
 /* POST /api/chat — JSON ChatRequest. Aashna's reply (to be spoken) and, when asked for, one action for the app.
    Nothing is stored; the conversation history lives on the parent's phone and is sent back each turn. */
-import type { ChatRequest, ChatResponse, Lang } from './_lib/contract.js'
+import type { ChatRequest, ChatResponse } from './_lib/contract.js'
 import { chatJson, GroqError } from './_lib/groq.js'
 import { fail, json, methodNotAllowed, rateLimited, requireEnv } from './_lib/http.js'
+import { isLang } from './_lib/languages.js'
 import { buildSystemPrompt, RESPONSE_SCHEMA, tidyReply, toAction } from './_lib/prompt.js'
 
-const LANGS: Lang[] = ['en', 'hi', 'ta']
 
 function valid(b: unknown): b is ChatRequest {
   const r = b as ChatRequest
@@ -14,7 +14,7 @@ function valid(b: unknown): b is ChatRequest {
     typeof r.text === 'string' &&
     r.text.trim().length > 0 &&
     r.text.length <= 1000 &&
-    LANGS.includes(r.lang) &&
+    isLang(r.lang) &&
     Array.isArray(r.history) &&
     !!r.context &&
     Array.isArray(r.context.medicines) &&

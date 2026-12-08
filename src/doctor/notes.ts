@@ -74,7 +74,7 @@ export function buildConsultation(
     durationS: rec.durationS,
     // Only a name that was said in the visit: guessing the family doctor could put the wrong name on the notes.
     doctor: { name: notes?.doctor.name || 'Doctor', speciality: notes?.doctor.speciality || '' },
-    spokenLanguages: spokenLanguages(lines.map((l) => l.text)),
+    spokenLanguages: spokenLanguages(lines.map((l) => l.text), lang),
     summary: notes
       ? {
           simple: notes.simple,
@@ -86,7 +86,7 @@ export function buildConsultation(
         }
       : { simple: '', medicines: [], instructions: [], warningSigns: [] },
     // "Doctor mode off" is always her, talking to the app.
-    transcript: lines.map((l, i) => ({ t: l.t, text: l.text, speaker: saysDoctorModeOff(l.text) ? 'patient' : (notes?.speakers[i] ?? 'doctor') })),
+    transcript: lines.map((l, i) => ({ t: l.t, text: l.text, speaker: saysDoctorModeOff(l.text, lang) ? 'patient' : (notes?.speakers[i] ?? 'doctor') })),
     audio: rec.audio ?? undefined,
     notesFailed: notes ? undefined : true,
   }

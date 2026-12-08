@@ -2,6 +2,7 @@
    BroadcastChannel, so both phones on the demo stage, or two tabs, stay in sync. With Firebase set up, src/sync/
    shares it with the family's other phones too, through onStateChange. */
 import { useSyncExternalStore } from 'react'
+import { forPlan, isLang, onPlan } from '../../api/_lib/languages'
 import { createSampleState, seedDay, uid } from './sample'
 import { doseKey } from './selectors'
 import { dayKey } from './time'
@@ -19,9 +20,11 @@ export function upgrade(parsed: AppState, now = new Date()): AppState {
   // Settings added after a phone first saved its state get their defaults.
   const premium = parsed.settings.premium === true
   const avatar = AASHNA_LOOKS.includes(parsed.settings.avatar) ? parsed.settings.avatar : 'braid'
+  // A language this version does not know becomes Hindi; one her plan does not include, its free fallback.
+  const elderLang = forPlan(isLang(parsed.settings.elderLang) ? parsed.settings.elderLang : 'hi', premium)
   // A voice picked by hand before each picture came with its own is dropped.
   const { voice: _picked, ...settings } = parsed.settings as AppState['settings'] & { voice?: unknown }
-  const out = { ...parsed, settings: { ...settings, premium, avatar }, notices: Array.isArray(parsed.notices) ? parsed.notices : [] }
+  const out = { ...parsed, settings: { ...settings, premium, avatar, elderLang }, notices: Array.isArray(parsed.notices) ? parsed.notices : [] }
   // A phone saved before the band reported more than heart rate and steps: fill in today's readings.
   if (!out.wearable.metrics) out.wearable = { ...out.wearable, metrics: sampleMetrics(now, out.wearable.steps) }
   return out
@@ -164,13 +167,15 @@ export const actions = {
     setState((s) => ({ ...s, settings: { ...s.settings, avatar } }))
   },
 
+  /** A Premium-only language (api/_lib/languages.ts) is not taken on the free plan. */
   setElderLang(lang: Lang) {
-    setState((s) => ({ ...s, settings: { ...s.settings, elderLang: lang } }))
+    setState((s) => (onPlan(lang, s.settings.premium) ? { ...s, settings: { ...s.settings, elderLang: lang } } : s))
   },
 
-  /** Free speaks in the phone's own voice; Premium in the character's own Sarvam voice. */
+  /** Free speaks in the phone's own voice; Premium in the character's own Sarvam voice. When Premium ends, a
+      Premium-only language becomes the free language most of its speakers also know (Gujarati → Hindi). */
   setPremium(premium: boolean) {
-    setState((s) => ({ ...s, settings: { ...s.settings, premium } }))
+    setState((s) => ({ ...s, settings: { ...s.settings, premium, elderLang: forPlan(s.settings.elderLang, premium) } }))
   },
 
   setTextScale(textScale: 1 | 1.15) {

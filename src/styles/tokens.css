@@ -34,8 +34,12 @@
   --alert-soft: #fbdcd6;
 
   /* type */
-  --font-ui: 'APNE Digits', 'Atkinson Hyperlegible Next Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Tamil Variable', system-ui, sans-serif;
-  --font-display: 'Fraunces Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Tamil Variable', Georgia, serif;
+  /* After the Latin fonts, one per Indian script (src/main.tsx): only the ones whose letters are on screen download. */
+  --font-scripts: 'Noto Sans Devanagari Variable', 'Noto Sans Bengali Variable', 'Noto Sans Telugu Variable', 'Noto Sans Tamil Variable',
+    'Noto Sans Kannada Variable', 'Noto Sans Gujarati Variable', 'Noto Sans Gurmukhi Variable', 'Noto Sans Oriya Variable',
+    'Noto Sans Malayalam Variable', 'Noto Naskh Arabic Variable', 'Noto Sans Ol Chiki Variable';
+  --font-ui: 'APNE Digits', 'Atkinson Hyperlegible Next Variable', var(--font-scripts), system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', var(--font-scripts), Georgia, serif;
 
   /* shape */
   --r-s: 14px;

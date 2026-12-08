@@ -1,5 +1,6 @@
 import { Phone, Pill, Puzzle, Settings, Siren, Stethoscope, Watch } from 'lucide-react'
 import type { RefObject } from 'react'
+import { LANGUAGES } from '../../api/_lib/languages'
 import { LANG_NAMES, loc, type T } from '../i18n'
 import { Aashna, type AashnaMood } from '../shared/Aashna'
 import { dosesForDay, headlineDose } from '../state/selectors'
@@ -76,7 +77,7 @@ export function Home({ state, t, lang, now, go, onSos, talk, level, onTalk, hand
           </div>
           <div className="home-greet-row">
             <h1 className="home-greet">
-              {t(greetingKey(now))}, <span className="home-name">{name}</span>
+              {t(greetingKey(now))}{LANGUAGES[lang].rtl ? '، ' : ', '}<span className="home-name">{name}</span>
             </h1>
             <button type="button" className="icon-btn" onClick={() => go('settings')} aria-label={t('settingsTitle')}>
               <Settings size={26} strokeWidth={2.2} />

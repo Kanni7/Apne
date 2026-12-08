@@ -1,6 +1,7 @@
 /* Groq's OpenAI-compatible chat API with a JSON answer. Strict JSON-schema output first; if the chosen model does
    not support it, plain JSON mode. Groq's free tier limits tokens per minute per model, so when the main model is
    busy (429) the same request goes to a smaller model with its own limit. */
+import type { Lang } from './languages.js'
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 const WHISPER_URL = 'https://api.groq.com/openai/v1/audio/transcriptions'
@@ -72,7 +73,7 @@ export async function chatJson(key: string, messages: Message[], schema: object,
 
 /** Free speech-to-text on Groq's free tier (about 8 hours of audio a day for the whole app). `prompt` carries the
     names it should expect (family, medicines), which keeps their spelling right. */
-export async function whisper(key: string, audio: File, lang: 'en' | 'hi' | 'ta', prompt: string): Promise<string> {
+export async function whisper(key: string, audio: File, lang: Lang, prompt: string): Promise<string> {
   const form = new FormData()
   form.append('file', audio)
   form.append('model', process.env.GROQ_STT_MODEL?.trim() || 'whisper-large-v3-turbo')

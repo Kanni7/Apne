@@ -1,4 +1,6 @@
 /* Small text jobs for a recorded visit. Pure, for tests. */
+import { hasScript, LANGS, LANGUAGES, scriptOf, spellings, type Lang, type ScriptLang } from '../../api/_lib/languages'
+import { heardIn } from '../voice/emergency'
 
 /** One piece of the visit as speech-to-text returned it. */
 export interface Piece {
@@ -9,19 +11,16 @@ export interface Piece {
   text: string
 }
 
-/** "Doctor mode off" in the ways she may say it, in English, Hindi or Tamil, and in either script. */
-const OFF = [
-  /(stop|end|close)\s+(the\s+)?doctor\s*-?\s*mode/i,
-  /(डॉक्टर|डाक्टर|डॉक्टर्)\s*-?\s*(मोड|मोड़|मोड्)\s*(बंद|बन्द|ऑफ़|ऑफ|आफ|ऑफ़्)/,
-  /(டாக்டர்|டொக்டர்|மருத்துவர்)\s*-?\s*(மோட்|மோடு|மோட)\s*(ஆஃப்|ஆப்|ஆஃப|நிறுத்து|முடி)/,
-]
+/** "Doctor mode off" in the ways she may say it, in her language, English and Hindi (api/_lib/languages.ts). */
+const offIn = (lang?: Lang): RegExp[] => heardIn(lang).flatMap((l) => [...LANGUAGES[l].doctorOff])
 
 /* Speech-to-text often mangles the English phrase ("Dr. Modoff", "doctor mod off"), so it is also looked for with the
    spaces and dots taken out. */
 const OFF_LATIN = /doctormod?e?(off?|band|bandh|close|stop|khatam)(?![a-z])/
 
-export function saysDoctorModeOff(text: string): boolean {
-  if (OFF.some((re) => re.test(text))) return true
+export function saysDoctorModeOff(text: string, lang?: Lang): boolean {
+  const heard = spellings(text)
+  if (offIn(lang).some((re) => heard.some((h) => re.test(h)))) return true
   const words = text.toLowerCase().replace(/\bdr\b\.?/g, 'doctor').split(/[^a-z]+/).filter(Boolean)
   // Glue runs of two to four words together, so "dr. modoff" and "doctor mode off" both read "doctormod(e)off".
   for (let i = 0; i < words.length; i++) {
@@ -61,21 +60,36 @@ export function sentences(pieces: Piece[]): { t: number; text: string }[] {
   return out
 }
 
-/** The languages heard, from the scripts the words were written in. */
-export function spokenLanguages(texts: string[]): string[] {
+const SCRIPT_LANGS = LANGS.filter(hasScript)
+const inScript = (l: ScriptLang, flags = '') => new RegExp(`[${scriptOf(l).range}]`, `u${flags}`)
+
+/** Her language first, so that of the languages sharing a script (Hindi and Marathi in Devanagari) hers is named. */
+const preferring = (prefer?: Lang) => (prefer && hasScript(prefer) ? [prefer, ...SCRIPT_LANGS.filter((l) => l !== prefer)] : SCRIPT_LANGS)
+
+/** The languages heard, from the scripts the words were written in. Languages that share a script cannot be told
+    apart this way: hers is named if it is one of them, else the first one listed. */
+export function spokenLanguages(texts: string[], prefer?: Lang): string[] {
   const all = texts.join(' ')
   const found: string[] = []
-  if (/[ऀ-ॿ]/.test(all)) found.push('Hindi')
-  if (/[஀-௿]/.test(all)) found.push('Tamil')
+  const scripts = new Set<string>()
+  for (const l of preferring(prefer)) {
+    const { range } = scriptOf(l)
+    if (scripts.has(range)) continue
+    scripts.add(range)
+    if (inScript(l).test(all)) found.push(LANGUAGES[l].english)
+  }
   if (/[A-Za-z]{3,}/.test(all)) found.push('English')
   return found
 }
 
 /** The script a block of transcript is in, for its lang attribute (fonts and screen readers). */
-export function scriptLang(texts: string[]): 'hi' | 'ta' | 'en' {
+export function scriptLang(texts: string[], prefer?: Lang): Lang {
   const all = texts.join(' ')
-  const hi = (all.match(/[ऀ-ॿ]/g) ?? []).length
-  const ta = (all.match(/[஀-௿]/g) ?? []).length
-  if (!hi && !ta) return 'en'
-  return hi >= ta ? 'hi' : 'ta'
+  let best: Lang = 'en'
+  let most = 0
+  for (const l of preferring(prefer)) {
+    const n = (all.match(inScript(l, 'g')) ?? []).length
+    if (n > most) [best, most] = [l, n]
+  }
+  return best
 }

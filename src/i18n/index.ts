@@ -1,13 +1,13 @@
 import { useCallback } from 'react'
 import { AVATAR_NAMES, type AashnaLook, type Lang, type Localized } from '../state/types'
-import { HINDI_MAN, STRINGS, type StringKey } from './strings'
+import { manLine, STRINGS, type StringKey } from './strings'
 
 export type Vars = Record<string, string | number>
 
-/** man: the companion is Beta or Karan, so his own Hindi lines take the masculine verbs. */
+/** man: the companion is Beta or Karan, so his own lines take a man's words where his language marks it (Hindi verbs). */
 export function translate(lang: Lang, key: StringKey, vars?: Vars, man = false, avatar: AashnaLook = 'braid'): string {
-  let s = (man && lang === 'hi' ? HINDI_MAN[key] : undefined) ?? STRINGS[lang][key] ?? STRINGS.en[key]
-  s = s.replaceAll('{wakeName}', AVATAR_NAMES[avatar][lang])
+  let s = (man ? manLine(lang, key) : undefined) ?? STRINGS[lang][key] ?? STRINGS.en[key]
+  s = s.replaceAll('{wakeName}', loc(AVATAR_NAMES[avatar], lang))
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v))
   return s
 }

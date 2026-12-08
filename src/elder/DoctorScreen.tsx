@@ -43,7 +43,7 @@ function Notes({ c, state, t, lang, visit, onDone }: { c: Consultation; state: A
         <p className="notes-meta">
           {c.doctor.name === 'Doctor' ? t('rel_doctor') : c.doctor.name} · {shortDate(c.at, lang)} · {t('minutes', { n: Math.max(1, Math.round(c.durationS / 60)) })}
         </p>
-        <p className="notes-text" lang={scriptLang([text])}>
+        <p className="notes-text" lang={scriptLang([text], lang)}>
           {text}
         </p>
         <button type="button" className="big-btn sky wide" onClick={() => visit.readAloud(c)}>
@@ -135,7 +135,7 @@ export function DoctorScreen({ state, t, lang, back, visit }: Props) {
           {last.length > 0 && (
             <>
               <h2 className="e-section">{t('doctorHeard')}</h2>
-              <ol className="rec-heard" lang={scriptLang(last.map((p) => p.text))}>
+              <ol className="rec-heard" lang={scriptLang(last.map((p) => p.text), lang)}>
                 {last.map((p) => (
                   <li key={p.t}>{p.text}</li>
                 ))}

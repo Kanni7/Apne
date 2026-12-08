@@ -1,6 +1,7 @@
 /* Free listening: the speech recognition built into Chrome (on Android and on laptops). Google runs it at no cost
    to us, and it shows her words while she is still speaking. Not every browser has it (Firefox, some in-app
    browsers), and some have it switched off (Brave); then the app records and uses the free Groq Whisper instead. */
+import { LANGUAGES } from '../../api/_lib/languages'
 import type { Lang } from '../state/types'
 import { MicError } from './recorder'
 
@@ -24,7 +25,7 @@ interface Recognition {
 }
 type RecognitionCtor = new () => Recognition
 
-const LANG_CODE: Record<Lang, string> = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN' }
+const LANG_CODE = (lang: Lang) => LANGUAGES[lang].locale
 
 /** The browser said no in a way that will not change this session (switched off, language missing). */
 export class BrowserSttUnavailable extends Error {}
@@ -53,7 +54,7 @@ export function listenInBrowser(lang: Lang, onPartial: (text: string) => void, o
   const Ctor = ctor()
   if (!Ctor) throw new BrowserSttUnavailable()
   const r = new Ctor()
-  r.lang = LANG_CODE[lang]
+  r.lang = LANG_CODE(lang)
   r.interimResults = true
   r.continuous = false
   r.maxAlternatives = 1

@@ -1,29 +1,13 @@
-/* POST /api/stt — multipart form: audio (file), lang (en|hi|ta), keyterms (JSON array of names to listen for),
+/* POST /api/stt — multipart form: audio (file), lang (a code from api/_lib/languages.ts), keyterms (JSON array of names to listen for),
    engine (sarvam | whisper), mode (talk | visit: a piece of a recorded doctor's visit). Returns what was said.
    The audio is not stored. */
-import type { Lang, SttEngine, SttResponse } from './_lib/contract.js'
+import type { SttEngine, SttResponse } from './_lib/contract.js'
 import { GroqError, whisper } from './_lib/groq.js'
+import { isLang, LANGUAGES } from './_lib/languages.js'
 import { fail, json, methodNotAllowed, rateLimited, requireEnv } from './_lib/http.js'
 import { cleanAudio, transcribe } from './_lib/sarvam.js'
 
 const MAX_BYTES = 3_000_000
-const LANGS: Lang[] = ['en', 'hi', 'ta']
-
-/* Whisper copies the script of its prompt. Without this, Hindi often comes back in English letters
-   ("meri agli dawa"), which reads badly and slips past the emergency-word check. */
-const WHISPER_STEER: Record<Lang, string> = {
-  hi: 'आशना, मेरी अगली दवा कब है? प्रिया को फ़ोन लगाइए।',
-  ta: 'ஆஷ்னா, என் அடுத்த மாத்திரை எப்போது? பிரியாவுக்கு போன் போடுங்கள்.',
-  en: 'Aashna, when is my next medicine? Please call Priya.',
-}
-
-/* For a doctor's visit: a doctor talking in the usual Indian mix, medicine names in English letters. */
-const VISIT_STEER: Record<Lang, string> = {
-  hi: 'नमस्ते, बताइए क्या तकलीफ़ है? BP थोड़ा high है। Telma 40 सुबह नाश्ते के बाद एक गोली लीजिए।',
-  ta: 'வணக்கம், என்ன பிரச்சனை? BP கொஞ்சம் அதிகமா இருக்கு. Telma 40 காலையில சாப்பாட்டுக்கு அப்புறம் ஒரு மாத்திரை.',
-  en: 'Good morning. Your BP is a little high. Take Telma 40, one tablet after breakfast.',
-}
-
 export default {
   async fetch(request: Request): Promise<Response> {
     if (request.method !== 'POST') return methodNotAllowed()
@@ -37,10 +21,10 @@ export default {
       return fail('bad_request', 'Expected a multipart form.', 400)
     }
     const audio = form.get('audio')
-    const lang = String(form.get('lang') ?? '') as Lang
+    const lang = String(form.get('lang') ?? '')
     if (!(audio instanceof Blob) || audio.size === 0) return fail('bad_request', 'No audio.', 400)
     if (audio.size > MAX_BYTES) return fail('bad_request', 'Recording too long.', 413)
-    if (!LANGS.includes(lang)) return fail('bad_request', 'Unknown language.', 400)
+    if (!isLang(lang)) return fail('bad_request', 'Unknown language.', 400)
     let keyterms: string[] = []
     try {
       const raw = JSON.parse(String(form.get('keyterms') ?? '[]'))
@@ -50,14 +34,16 @@ export default {
     }
 
     const engine: SttEngine = form.get('engine') === 'whisper' ? 'whisper' : 'sarvam'
+    // Whisper (the free plan) only gets the free languages; the others are Premium's, heard by Sarvam.
+    if (engine === 'whisper' && LANGUAGES[lang].premiumOnly) return fail('bad_request', 'That language needs Premium.', 400)
     const key = requireEnv(engine === 'whisper' ? 'GROQ_API_KEY' : 'SARVAM_API_KEY')
     if (key instanceof Response) return key
 
     const t0 = Date.now()
     try {
       if (engine === 'whisper') {
-        const steer = form.get('mode') === 'visit' ? VISIT_STEER : WHISPER_STEER
-        const text = await whisper(key, cleanAudio(audio), lang, `${keyterms.join(', ')}. ${steer[lang]}`)
+        const hint = form.get('mode') === 'visit' ? LANGUAGES[lang].visitHint : LANGUAGES[lang].whisperHint
+        const text = await whisper(key, cleanAudio(audio), lang, `${keyterms.join(', ')}. ${hint}`)
         return json({ text, language: null, ms: Date.now() - t0 } satisfies SttResponse)
       }
       const r = await transcribe(key, audio, lang, keyterms)

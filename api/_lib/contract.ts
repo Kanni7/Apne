@@ -1,7 +1,9 @@
 /* The wire contract between the APNE app and its server functions: types and a few constants, no server code,
    so the browser can import it too. */
 
-export type Lang = 'en' | 'hi' | 'ta'
+import type { Lang, ScriptLang } from './languages.js'
+
+export type { Lang }
 
 /** The characters' Sarvam voices, one per picture (src/state/types.ts LOOK_VOICE). Which Sarvam speaker each one is
     lives on the server (api/_lib/sarvam.ts). */
@@ -30,6 +32,8 @@ export interface ChatContext {
   /** Who is talking with her: Aashna, or one of the men (Beta, Karan) when the family picked his picture. Left out,
       it is Aashna. */
   companion?: { name: string; man: boolean }
+  /** On Premium she may switch to any language; on Free only to the free ones. Left out, Free. */
+  premium?: boolean
   addressAs: string
   city: string
   /** Local date and time, already formatted, e.g. "Sunday 6 December, 10:42 AM". */
@@ -78,10 +82,10 @@ export interface TtsRequest {
   pace?: number
 }
 
-/** English words (mostly medicine names) to be written in Hindi or Tamil letters the way they are said in English,
-    so the phone's own Hindi or Tamil voice says them as English words: "Shelcal" → "शेलकैल". */
+/** English words (mostly medicine names) to be written in her language's own letters the way they are said in English,
+    so the phone's own voice for her language says them as English words: "Shelcal" → "शेलकैल". */
 export interface SpellRequest {
-  lang: 'hi' | 'ta'
+  lang: ScriptLang
   words: string[]
 }
 

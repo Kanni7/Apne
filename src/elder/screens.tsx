@@ -1,4 +1,5 @@
-import { ArrowUpRight, Check, Ear, Grid3x3, Images, Phone, Pill, Rotate3d, ShoppingBasket } from 'lucide-react'
+import { ArrowUpRight, Check, Ear, Grid3x3, Images, Lock, Phone, Pill, Rotate3d, ShoppingBasket } from 'lucide-react'
+import { FREE_LANGS } from '../../api/_lib/languages'
 import { LANG_NAMES, loc, type StringKey, type T } from '../i18n'
 import { Aashna } from '../shared/Aashna'
 import { portraits } from '../shared/portraits'
@@ -168,13 +169,20 @@ export function SettingsScreen({ state, t, lang, back, onSwitchToFamily }: Scree
       <div className="e-body">
         <h2 className="e-section">{t('language')}</h2>
         <div className="lang-pick" role="radiogroup" aria-label={t('language')}>
-          {LANGS.map((l) => (
+          {/* Free: the 7 languages the phone's own voice and listening do well. Premium: all 23. */}
+          {(premium ? LANGS : FREE_LANGS).map((l) => (
             <button key={l} type="button" role="radio" aria-checked={l === lang} className={`lang-opt${l === lang ? ' on' : ''}`} onClick={() => actions.setElderLang(l)} lang={l}>
-              <span className="lang-native">{LANG_NAMES[l].native}</span>
-              <span className="lang-hello">{LANG_NAMES[l].hello}</span>
+              <span className="lang-native" dir="auto">{LANG_NAMES[l].native}</span>
+              <span className="lang-hello" dir="auto">{LANG_NAMES[l].hello}</span>
             </button>
           ))}
         </div>
+        {!premium && (
+          <p className="lang-more">
+            <Lock size={18} strokeWidth={2.4} aria-hidden="true" />
+            {t('moreLangs', { count: LANGS.length - FREE_LANGS.length })}
+          </p>
+        )}
 
         <h2 className="e-section">{t('textSize')}</h2>
         <div className="size-pick" role="radiogroup" aria-label={t('textSize')}>

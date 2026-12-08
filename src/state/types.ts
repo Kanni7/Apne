@@ -1,7 +1,8 @@
 import type { VoiceId } from '../../api/_lib/contract'
-export const LANGS = ['en', 'hi', 'ta'] as const
-
-export type Lang = (typeof LANGS)[number]
+import type { Lang } from '../../api/_lib/languages'
+import { AVATAR_NAMES } from '../i18n/strings'
+export { LANGS, type Lang } from '../../api/_lib/languages'
+export { AVATAR_NAMES }
 
 export const AASHNA_LOOKS = ['braid', 'curls', 'bob', 'bun', 'ponytail', 'beta', 'karan'] as const
 export type AashnaLook = typeof AASHNA_LOOKS[number]
@@ -19,20 +20,11 @@ export const LOOK_VOICE = {
 } as const satisfies Record<AashnaLook, VoiceId>
 
 /** The men. With one of their pictures the companion is that man instead of Aashna: he calls himself by his name
-    and speaks Hindi as a man. */
+    and speaks as a man. Each character's name in every language is in that language's file (src/i18n/lang). */
 export const MEN = {
-  beta: { name: { en: 'Beta', hi: 'बेटा', ta: 'பேட்டா' } },
-  karan: { name: { en: 'Karan', hi: 'करण', ta: 'கரண்' } },
+  beta: { name: AVATAR_NAMES.beta },
+  karan: { name: AVATAR_NAMES.karan },
 } as const satisfies Partial<Record<AashnaLook, { name: Localized }>>
-export const AVATAR_NAMES = {
-  braid: { en: 'Aashna', hi: 'आशना', ta: 'ஆஷ்னா' },
-  curls: { en: 'Shruti', hi: 'श्रुति', ta: 'ஸ்ருதி' },
-  bob: { en: 'Hermina', hi: 'हर्मिना', ta: 'ஹெர்மினா' },
-  bun: { en: 'Ana', hi: 'आना', ta: 'ஆனா' },
-  ponytail: { en: 'Noor', hi: 'नूर', ta: 'நூர்' },
-  beta: MEN.beta.name,
-  karan: MEN.karan.name,
-} as const satisfies Record<AashnaLook, Localized>
 
 export type ManLook = keyof typeof MEN
 

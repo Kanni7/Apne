@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { LANGUAGES } from '../../api/_lib/languages'
 import { useT } from '../i18n'
 import { useNow, useScreenAwake, useVisible } from '../shared/hooks'
 import { dosesForDay, openAlert } from '../state/selectors'
@@ -236,7 +237,7 @@ export function ElderApp({ onSwitchToFamily }: { onSwitchToFamily?: () => void }
   }
 
   return (
-    <div className="app-root elder" lang={lang} style={{ '--s': state.settings.textScale } as CSSProperties}>
+    <div className="app-root elder" lang={lang} dir={LANGUAGES[lang].rtl ? 'rtl' : 'ltr'} style={{ '--s': state.settings.textScale } as CSSProperties}>
       <div key={route} className="route">
         {screen}
       </div>

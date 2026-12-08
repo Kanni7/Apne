@@ -2,7 +2,7 @@
 
 A voice companion for parents in India who live alone, and peace of mind for their children who live in another city.
 
-- **Parent's app:** Aashna, an animated companion who speaks Hindi, Tamil and English, plus four big buttons (Medicines, Call family, Doctor visit, Games) and a Help button that is always on screen.
+- **Parent's app:** Aashna, an animated companion who speaks all 22 languages of India's Eighth Schedule and English (7 on the free plan), plus four big buttons (Medicines, Call family, Doctor visit, Games) and a Help button that is always on screen.
 - **Family app:** one sentence that answers "is Amma okay?", followed by medicines, the wristband, doctor-visit summaries and alerts.
 
 It is a website that behaves like a phone app. On a laptop it opens the **demo stage**: both phones side by side, live, with a panel that stands in for the wristband. On a phone it opens one app full screen.
@@ -49,7 +49,7 @@ Or from this folder: `npx vercel` (preview) and `npx vercel --prod`.
 
 | Feature | Status |
 |---|---|
-| Parent app in Hindi, Tamil and English | Real |
+| Parent app in 22 Indian languages and English (7 on Free, all on Premium) | Real; the 20 newest are machine-translated (see Languages) |
 | Medicine schedule, "I took it", family sees it at once | Real (across phones with two-phone sync, see below) |
 | Medicine reminders: at each dose time a full-screen reminder in big text, a chime, Aashna saying the medicine, dose and meal timing (again every 4 minutes, 3 times), "I took it" or "Remind me in 10 minutes"; after an hour it counts as missed and the family app says so | Real while the app is open on her phone (a web page cannot ring when closed: that needs push notifications). For demos: **Ring it now** on the stage panel |
 | Wristband notices: low blood oxygen (below 92%), an uneven heart rhythm, or unsteady walking. Her phone tells her calmly what to do ("sit down and rest…") with "I'm okay" / "Call Priya"; the family app shows an amber notice with her answer and advice, and Seen. The same notice is not raised again for 6 hours. Not an emergency alarm (Help and falls are) | Rules real; readings simulated. For demos: **Low oxygen / Uneven beat / Unsteady** on the stage panel |
@@ -163,16 +163,73 @@ Premium; Android phones have Tamil (sometimes as a free download in Settings →
 - The family's timeline shows only that she chatted with Aashna, and for how long, and only if she turns on "Chats with Aashna" in Settings. Never what was said.
 - Each request to `/api` is size-limited and rate-limited per visitor, so a shared demo link cannot be used to run up the API bill.
 
+## Languages
+
+All 22 languages of India's Eighth Schedule, and English. Each has its screen, its companion's manners (the polite
+forms of address), its way of saying times, and its own emergency phrases and "doctor mode off".
+
+| Plan | Languages | Listening | Speaking |
+|------|-----------|-----------|----------|
+| Free and Premium | English, Hindi, Bengali, Marathi, Telugu, Tamil, Kannada | Free: Chrome, or Groq Whisper. Premium: Sarvam | Free: the phone's own voice. Premium: Sarvam, in the character's voice |
+| Premium only | Gujarati, Urdu, Odia, Malayalam, Punjabi, Assamese, Maithili, Santali, Kashmiri, Nepali, Sindhi, Dogri, Konkani, Manipuri, Bodo, Sanskrit | Sarvam (it hears all 22) | Sarvam. Its voices speak 11 languages; Malayalam and Odia use its older (v3) voices. The rest are read by a voice that knows their letters: Hindi's for Nepali, Maithili, Dogri, Bodo and Sanskrit, Marathi's for Konkani, Bengali's for Assamese and Manipuri (written in Bengali script). Urdu, Kashmiri, Sindhi and Santali are first rewritten in Devanagari (Groq) for the Hindi voice |
+
+- On the free plan the language picker shows its 7 languages and a line saying Premium has 16 more. When Premium
+  ends, a Premium language becomes the free language most of its speakers also know (Gujarati → Hindi, Konkani →
+  Marathi, Malayalam and Manipuri → English).
+- Every language ships inside the app, so all of them work offline and switching is instant (about 520 KB of text,
+  about 110 KB compressed). Fonts are the opposite: one Noto font per script, and a phone downloads only the
+  ones whose letters are on its screen.
+- Urdu, Kashmiri and Sindhi are written right to left, and the parent's screen turns around for them.
+- Dates are in each language's own words (weekday and month names from Unicode CLDR, kept in its entry), because
+  Chrome on Android knows no dates for Odia, Santali, Bodo and several others. Digits stay 0–9 everywhere, as in
+  doses and times.
+- "Hi Aashna" is heard in every script: each language's file lists the characters' names as speech-to-text writes them.
+- The Help phrases are checked in her language plus English and Hindi, so a phrase of one language cannot set off an
+  alarm in another written in the same letters. Letters that can be stored two ways (ड़, ড়, ଡ଼ as one character or
+  with a separate dot) are matched either way.
+
+**Status.** The 20 languages added on 2026-12-08 were translated by Claude, not by native speakers. Each translator
+tested its emergency and "doctor mode off" phrases against danger sentences and look-alike ordinary ones, but a
+native speaker should still check every language before real use, starting with those phrases and the Help, fall and
+medicine lines. The language model's own replies are weaker in the smaller languages too.
+
+| How sure | Languages |
+|----------|-----------|
+| High | Bengali, Marathi, Urdu |
+| Medium to high | Telugu, Nepali, Sanskrit (grammar; how natural it sounds is less sure) |
+| Medium | Kannada, Gujarati, Punjabi, Malayalam, Assamese, Maithili, Sindhi |
+| Low to medium: a native speaker should read the whole file | Odia, Konkani, Dogri, Kashmiri, Santali, Manipuri, Bodo |
+
+A phone that ran the demo before a language existed keeps its sample family's names from then: **Reset demo** (stage
+panel) gives them in every language.
+
+### Adding a language
+
+Each language has two files:
+
+1. `api/_lib/languages/<code>.ts`, its entry in the list `api/_lib/languages.ts` (read by the app and the server):
+   locale and Sarvam code, script, plan, how Sarvam speaks it, how times are said, the companion's manners, the hints
+   that keep speech-to-text in the right script, and its emergency phrases and "doctor mode off".
+2. `src/i18n/lang/<code>.ts`: every word on the screen, the companion's lines as a man where the language needs them,
+   the characters' names in its script, "hi" and "hello", the sample family's words, and (free languages) the English
+   number and medicine words in its letters for the phone voice. What each part is: `src/i18n/pack.ts`.
+
+Then add it to `LANGUAGES` in `api/_lib/languages.ts` and `PACKS` in `src/i18n/strings.ts`, its script's Noto font
+to `src/main.tsx` and `src/styles/tokens.css`, and its dates with `node scripts/calendar.mjs <code>` (after adding its
+CLDR locale to the list at the top of that script). TypeScript and the tests (`src/i18n/languages.test.ts`,
+`api/_lib/voices.test.ts`) refuse a language with anything missing.
+
 ## Code map
 
 ```
 api/            server functions (Vercel; also served by `npm run dev`): stt, chat, tts, spell, visit. Keys stay here.
-  _lib/         Sarvam and Groq calls, Aashna's instructions, the checks on her actions, doctor's-visit notes
+  _lib/         Sarvam and Groq calls, Aashna's instructions, the checks on her actions, doctor's-visit notes,
+                languages.ts: every language APNE speaks, in one list (shared with the app), one file each in languages/
 src/
   voice/        microphone + end-of-speech detection, "Hi Aashna" (wakeword, wake), player, conversation,
                 emergency words
   state/        types, sample family, store (localStorage + BroadcastChannel), dose logic, time words
-  i18n/         every word the parent sees, in en / hi / ta
+  i18n/         every word the parent sees, one file per language (lang/<code>.ts)
   shared/       Aashna (canvas companion), hooks, small UI bits
   elder/        parent's app: home, screens, Help / fall / call overlays, Doctor Mode screen,
                 medicine reminders (alarm.ts, DoseAlarm.tsx), wristband notices (HealthNotice.tsx)

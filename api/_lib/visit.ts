@@ -1,14 +1,9 @@
 /* Turning the text of a doctor's visit into notes: for the family in English, for her in her own language, and who
    said what. The model sees only what speech-to-text wrote down, so it is told to leave out anything it is not sure
    of; every medicine is still marked "check against the prescription" in the app. */
-import type { Lang, VisitMedicine, VisitRequest, VisitResponse, VisitSlot } from './contract.js'
+import type { VisitMedicine, VisitRequest, VisitResponse, VisitSlot } from './contract.js'
+import { LANGUAGES, joinList, type Lang } from './languages.js'
 
-const LANGUAGE: Record<Lang, string> = { en: 'English', hi: 'Hindi', ta: 'Tamil' }
-const RESPECT: Record<Lang, string> = {
-  en: 'warm and simple',
-  hi: 'respectful Hindi with aap and -iye forms, as a caring young woman of the family would speak',
-  ta: 'respectful Tamil with the -ungal forms',
-}
 /** Enough for a long visit, and within Groq's free tier per request. */
 export const MAX_TRANSCRIPT_CHARS = 14_000
 const SLOTS: VisitSlot[] = ['morning', 'afternoon', 'evening', 'night', 'bedtime']
@@ -30,9 +25,12 @@ export function numberedLines(lines: VisitRequest['lines']): { text: string; cou
   return { text, count }
 }
 
+/** "Tamil, Hindi and English": what a visit may be spoken in: her language, and the two most doctors mix in. */
+const mixOf = (lang: Lang) => joinList([...new Set<Lang>([lang, 'hi', 'en'])].map((l) => LANGUAGES[l].english), 'and')
+
 export function buildVisitPrompt(r: VisitRequest, count: number): string {
-  const language = LANGUAGE[r.lang]
-  return `You write notes from a doctor's visit in India. The patient is ${r.name}, an elderly person; the family calls her ${r.her}. Her son or daughter lives in another city and was not there. The text comes from speech recognition: it has mistakes, it may mix Hindi, Tamil and English, and it does not say who is speaking.
+  const language = LANGUAGES[r.lang].english
+  return `You write notes from a doctor's visit in India. The patient is ${r.name}, an elderly person; the family calls her ${r.her}. Her son or daughter lives in another city and was not there. The text comes from speech recognition: it has mistakes, it may mix ${mixOf(r.lang)}, and it does not say who is speaking.
 
 Her current medicines: ${r.medicines.length ? r.medicines.join(', ') : 'none known'}
 Doctors the family knows: ${r.doctors.length ? r.doctors.join(', ') : 'none'}
@@ -41,7 +39,7 @@ Answer in JSON with these fields:
 - doctor: name = the doctor's name if it is said or clearly one of the known doctors, else ""; speciality = in English if clear, else "".
 - speakers: exactly ${count} entries, one per numbered line in order: "doctor" for the doctor (or a nurse), "patient" for ${r.name} or family with her. Questions about her own medicines and "Doctor mode off" (her telling the app to stop) are hers.
 - simple: 2 to 4 short sentences in plain English for her son or daughter: what the doctor found (with numbers like blood pressure or sugar if said) and what changes. Call her ${r.her}.
-- for_her: 2 or 3 very short sentences in ${language}, ${RESPECT[r.lang]}, speaking to her (call her ${r.addressAs || r.name}, never ${r.her}): what the doctor said and what she should do. Write medicine names in English letters.
+- for_her: 2 or 3 very short sentences in ${language}, ${LANGUAGES[r.lang].notesStyle}, speaking to her (call her ${r.addressAs || r.name}, never ${r.her}): what the doctor said and what she should do. Write medicine names in English letters.
 - medicines: every medicine the doctor talks about. name = as said, with strength (e.g. "Amlodipine 5 mg"); dose in English (e.g. "1 tablet"); dose_local = the dose in ${language}; when = in English (e.g. "Night, after dinner"); slots = times of day it is taken (empty if not said or if stopped); food; change = new (not in her current medicines), continue, changed (dose or time changed) or stop; purpose = short English (e.g. "for blood pressure") or ""; purpose_local = the same in ${language} or ""; quote = the doctor's exact words about it, copied from the text.
 - instructions: at most 5 short things she should do, in plain English (food, walking, rest, tests to get done); not the medicines, which are listed above.
 - follow_up: when = when to come back as said (e.g. "in 2 weeks"), note = what for; both "" if not said.

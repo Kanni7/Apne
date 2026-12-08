@@ -5,10 +5,11 @@
    and an online voice that cannot be reached never starts. So every sentence is checked: if no sound came out, the
    next voice for the language is tried, then the browser's own choice, and only then does it give up, with the
    reason (no voice for the language, or none that works), so the screen can tell her instead of staying silent. */
+import { LANGUAGES } from '../../api/_lib/languages'
 import { manOf, type AashnaLook, type Lang } from '../state/types'
 import type { Playback } from './player'
 
-const LANG_CODE: Record<Lang, string> = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN' }
+const LANG_CODE = (lang: Lang) => LANGUAGES[lang].locale
 // Voices known to be female, so Aashna does not suddenly sound like a man where there is a choice. Edge names its
 // voices in their own script when it can (Microsoft स्वरा Online, Microsoft பல்லவி Online), so both spellings.
 const FEMALE = /swara|स्वरा|kalpana|कल्पना|heera|हीरा|lekha|pallavi|பல்லவி|saranya|சரண்யா|neerja|veena|raveena|aditi|female|woman|zira|samantha/i
@@ -23,7 +24,7 @@ export class PhoneVoiceError extends Error {
   /** missing: no voice for the language at all; failed: there is one, but it made no sound */
   reason: 'missing' | 'failed'
   constructor(reason: PhoneVoiceError['reason'], lang: Lang) {
-    super(`no ${reason === 'missing' ? '' : 'working '}phone voice for ${LANG_CODE[lang]}`)
+    super(`no ${reason === 'missing' ? '' : 'working '}phone voice for ${LANG_CODE(lang)}`)
     this.reason = reason
   }
 }
@@ -113,7 +114,7 @@ async function attempt(text: string, lang: Lang, voice: SpeechSynthesisVoice | n
   }
   speechSynthesis.resume() // Chrome can leave speech paused, e.g. after the tab was in the background
   const u = new SpeechSynthesisUtterance(text)
-  u.lang = voice?.lang ?? LANG_CODE[lang]
+  u.lang = voice?.lang ?? LANG_CODE(lang)
   if (voice) u.voice = voice
   u.rate = 0.92
   u.pitch = pitch
@@ -191,7 +192,7 @@ export async function sayOnPhone(text: string, lang: Lang, onLevel: (level: numb
   const browserPick = lang === 'en' || speechSynthesis.getVoices().length === 0
   for (const voice of [...ranked.slice(0, 2), ...(browserPick || ranked.length ? [null] : [])]) {
     const pb = await attempt(text, lang, voice, pitchFor(look, voice), onLevel)
-    const name = voice ? `${voice.name} (${voice.lang})` : `the browser's choice for ${LANG_CODE[lang]}`
+    const name = voice ? `${voice.name} (${voice.lang})` : `the browser's choice for ${LANG_CODE(lang)}`
     if (pb) {
       if (name !== lastVoice) console.info(`[aashna] speaking with ${name}`)
       lastVoice = name

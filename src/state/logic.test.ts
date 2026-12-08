@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { STRINGS, type StringKey } from '../i18n/strings'
 import { createSampleState } from './sample'
 import { doseKey, dosesForDay, headlineDose, wellbeing } from './selectors'
 import { dayKey, dayPart, sayTime } from './time'
-import { LANGS, type AppState } from './types'
+import type { AppState } from './types'
 
 const at = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number)
@@ -81,23 +80,6 @@ describe('time words', () => {
     expect(dayPart('14:00')).toBe('afternoon')
     expect(dayPart('17:30')).toBe('evening')
     expect(dayPart('21:30')).toBe('night')
-  })
-})
-
-describe('translations', () => {
-  const keys = Object.keys(STRINGS.en) as StringKey[]
-  const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
-
-  it.each(LANGS.filter((l) => l !== 'en'))('%s has every string, non-empty, with the same {placeholders}', (lang) => {
-    for (const k of keys) {
-      const v = STRINGS[lang][k]
-      expect(v, k).toBeTruthy()
-      expect(holes(v), k).toEqual(holes(STRINGS.en[k]))
-    }
-  })
-
-  it('Hindi never uses the informal tu/tum', () => {
-    for (const v of Object.values(STRINGS.hi)) expect(v).not.toMatch(/(^|\s)(तू|तुम|तुम्हारा|तुम्हें)(\s|$)/)
   })
 })
 

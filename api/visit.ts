@@ -1,18 +1,18 @@
 /* POST /api/visit — JSON VisitRequest: the text of a recorded doctor's visit. Returns the notes (VisitResponse).
    Nothing is stored here; the notes and the recording stay with the family. */
-import type { Lang, VisitRequest, VisitResponse } from './_lib/contract.js'
+import type { VisitRequest, VisitResponse } from './_lib/contract.js'
 import { chatJson, GroqError } from './_lib/groq.js'
 import { fail, json, methodNotAllowed, rateLimited, requireEnv } from './_lib/http.js'
+import { isLang } from './_lib/languages.js'
 import { buildVisitPrompt, numberedLines, tidyVisit, VISIT_SCHEMA } from './_lib/visit.js'
 
-const LANGS: Lang[] = ['en', 'hi', 'ta']
 const names = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 60)).slice(0, 30) : [])
 
 function valid(b: unknown): b is VisitRequest {
   const r = b as VisitRequest
   return (
     !!r &&
-    LANGS.includes(r.lang) &&
+    isLang(r.lang) &&
     typeof r.her === 'string' &&
     typeof r.name === 'string' &&
     Array.isArray(r.lines) &&

@@ -6,6 +6,7 @@ import { clockLabel } from '../state/time'
 import { LANG_NAMES } from '../i18n'
 import { actions, useAppState } from '../state/store'
 import { AVATAR_NAMES, LANGS } from '../state/types'
+import { FREE_LANGS, LANGUAGES, onPlan } from '../../api/_lib/languages'
 import { useWake, wakeActions } from '../voice/wakeStore'
 import { syncConfigured, useSync } from '../sync/sync'
 import { showCode } from '../sync/wire'
@@ -63,13 +64,19 @@ export function WearablePanel() {
 
       <section className="panel-card">
         <h2>Language</h2>
-        <div className="panel-seg" role="radiogroup" aria-label="Language">
+        <div className="panel-seg langs" role="radiogroup" aria-label="Language">
           {LANGS.map((l) => (
-            <button key={l} type="button" role="radio" aria-checked={state.settings.elderLang === l} className={state.settings.elderLang === l ? 'on' : ''} onClick={() => actions.setElderLang(l)} lang={l}>
+            <button key={l} type="button" role="radio" aria-checked={state.settings.elderLang === l} className={state.settings.elderLang === l ? 'on' : ''}
+              disabled={!onPlan(l, premium)} title={`${LANGUAGES[l].english}${onPlan(l, premium) ? '' : ' (Premium)'}`} onClick={() => actions.setElderLang(l)} lang={l} dir="auto">
               {LANG_NAMES[l].native}
             </button>
           ))}
         </div>
+        <p className="panel-note">
+          {premium
+            ? `All ${LANGS.length - 1} Indian languages and English. Sarvam speaks 10 of them itself; the others are read by a voice that knows their letters.`
+            : `${FREE_LANGS.length} languages on Free. Premium adds ${LANGS.length - FREE_LANGS.length} more.`}
+        </p>
       </section>
 
       <section className="panel-card">

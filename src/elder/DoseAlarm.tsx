@@ -7,6 +7,7 @@ import { Aashna } from '../shared/Aashna'
 import type { Dose } from '../state/selectors'
 import { actions } from '../state/store'
 import { clockLabel } from '../state/time'
+import { LANGUAGES } from '../../api/_lib/languages'
 import type { Lang } from '../state/types'
 import { chime } from '../voice/chime'
 import type { Playback } from '../voice/player'
@@ -17,7 +18,7 @@ import { alarmActions, MAX_SAYS, REPEAT_MS } from './alarm'
 
 /** What Aashna says for one dose: "It's time for your Telma 40. 1 tablet, after breakfast." */
 export function doseLine(d: Dose, t: T, lang: Lang): string {
-  const stop = lang === 'hi' ? '।' : '.'
+  const stop = LANGUAGES[lang].stop
   return `${t('medDue', { name: d.med.name })} ${loc(d.med.dose, lang)}, ${t(`food_${d.slot.food}` as StringKey)}${stop}`
 }
 

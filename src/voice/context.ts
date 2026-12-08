@@ -23,6 +23,7 @@ export function buildChatContext(state: AppState, lang: Lang, now: Date): ChatCo
   const man = manOf(state.settings.avatar)
   return {
     companion: man ? { name: loc(man.name, lang), man: true } : { name: 'Aashna', man: false },
+    premium: state.settings.premium,
     addressAs: loc(state.profile.elder.addressAs, lang),
     city: state.profile.elder.city,
     now: `${longDate(now, 'en')}, ${en(hhmmOf(now))}`,
@@ -54,7 +55,7 @@ function healthLine(state: AppState): string {
 /** Names the recogniser should expect: Aashna (or Beta or Karan), the family, the medicines. Sarvam accepts up to 50. */
 export function keytermsFor(state: AppState, lang: Lang): string[] {
   const name = AVATAR_NAMES[state.settings.avatar]
-  const terms = new Set<string>([name.en, name[lang], 'APNE', 'Doctor mode'])
+  const terms = new Set<string>([name.en, loc(name, lang), 'APNE', 'Doctor mode'])
   for (const c of state.contacts) {
     terms.add(c.name.en)
     terms.add(loc(c.name, lang))

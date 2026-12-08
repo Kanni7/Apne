@@ -107,8 +107,8 @@ export function useConversation(handlers: ConversationHandlers) {
       if (slot) actions.markDoseTaken(a.medicineId, slot)
     }
     if (a.type === 'set_language') {
-      actions.setElderLang(a.lang)
-      return a.lang
+      actions.setElderLang(a.lang) // refused for a Premium-only language on the free plan
+      return getState().settings.elderLang === a.lang ? a.lang : null
     }
     return null
   }
@@ -180,7 +180,7 @@ export function useConversation(handlers: ConversationHandlers) {
     // 3. Think. Emergency words skip the AI entirely.
     let reply: string
     let action: Action | null
-    if (soundsLikeEmergency(heard)) {
+    if (soundsLikeEmergency(heard, lang)) {
       action = { type: 'sos' }
       reply = translate(lang, 'sosVoice', undefined, !!manOf(state.settings.avatar))
     } else {

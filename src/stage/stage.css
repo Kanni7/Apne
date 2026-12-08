@@ -408,3 +408,17 @@
     margin-top: 0;
   }
 }
+
+/* Every language: four to a row; the Premium ones are dimmed on the free plan. */
+.panel-seg.langs {
+  grid-template-columns: repeat(4, 1fr);
+}
+.panel-seg.langs button {
+  min-height: 36px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.panel-seg.langs button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

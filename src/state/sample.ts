@@ -1,5 +1,6 @@
 /* Sample family used by the prototype until real pairing (phase 4) replaces it.
    Everything here is invented; phone numbers are not real and are never dialled. */
+import { sampleWord } from '../i18n/strings'
 import { doseKey } from './selectors'
 import { dayKey, minutesOf, toMinutes } from './time'
 import type { ActivityEvent, Alert, AppState, Consultation, Contact, Medicine } from './types'
@@ -9,8 +10,9 @@ export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toS
 
 const DAY = 86_400_000
 
-const ONE_TABLET = { en: '1 tablet', hi: '1 गोली', ta: '1 மாத்திரை' }
-const FOR_BP = { en: 'for blood pressure', hi: 'बीपी के लिए', ta: 'ரத்த அழுத்தத்துக்கு' }
+// Their words in every language are in each language's file (src/i18n/lang, `sample`).
+const ONE_TABLET = sampleWord('oneTablet')
+const FOR_BP = sampleWord('forBp')
 
 export const SAMPLE_MEDICINES: Medicine[] = [
   {
@@ -26,7 +28,7 @@ export const SAMPLE_MEDICINES: Medicine[] = [
     id: 'metformin',
     name: 'Metformin 500',
     dose: ONE_TABLET,
-    purpose: { en: 'for sugar', hi: 'शुगर के लिए', ta: 'சர்க்கரைக்கு' },
+    purpose: sampleWord('forSugar'),
     schedule: [
       { time: '08:30', food: 'after_breakfast' },
       { time: '20:30', food: 'after_dinner' },
@@ -38,7 +40,7 @@ export const SAMPLE_MEDICINES: Medicine[] = [
     id: 'shelcal',
     name: 'Shelcal 500',
     dose: ONE_TABLET,
-    purpose: { en: 'for strong bones', hi: 'हड्डियों के लिए', ta: 'எலும்பு வலிமைக்கு' },
+    purpose: sampleWord('forBones'),
     schedule: [{ time: '14:00', food: 'after_lunch' }],
     color: '#7b4a83',
     source: 'family',
@@ -47,7 +49,7 @@ export const SAMPLE_MEDICINES: Medicine[] = [
     id: 'atorva',
     name: 'Atorvastatin 10',
     dose: ONE_TABLET,
-    purpose: { en: 'for cholesterol', hi: 'कोलेस्ट्रॉल के लिए', ta: 'கொலஸ்ட்ராலுக்கு' },
+    purpose: sampleWord('forCholesterol'),
     schedule: [{ time: '21:30', food: 'bedtime' }],
     color: '#2e7a55',
     source: 'family',
@@ -58,10 +60,10 @@ export const SAMPLE_MEDICINES: Medicine[] = [
 const SAMPLE_FORGOTTEN = 'shelcal'
 
 export const SAMPLE_CONTACTS: Contact[] = [
-  { id: 'priya', name: { en: 'Priya', hi: 'प्रिया', ta: 'பிரியா' }, relation: 'daughter', city: 'Bengaluru', phone: '+910000000001', color: '#c4563a', demo: true },
-  { id: 'arjun', name: { en: 'Arjun', hi: 'अर्जुन', ta: 'அர்ஜுன்' }, relation: 'son', city: 'Pune', phone: '+910000000002', color: '#2f6797', demo: true },
-  { id: 'mehta', name: { en: 'Dr. Mehta', hi: 'डॉ. मेहता', ta: 'டாக்டர் மேத்தா' }, relation: 'doctor', phone: '+910000000003', color: '#2e7a55', demo: true },
-  { id: 'sunita', name: { en: 'Sunita ji', hi: 'सुनीता जी', ta: 'சுனிதா' }, relation: 'neighbour', phone: '+910000000004', color: '#7b4a83', demo: true },
+  { id: 'priya', name: sampleWord('priya'), relation: 'daughter', city: 'Bengaluru', phone: '+910000000001', color: '#c4563a', demo: true },
+  { id: 'arjun', name: sampleWord('arjun'), relation: 'son', city: 'Pune', phone: '+910000000002', color: '#2f6797', demo: true },
+  { id: 'mehta', name: sampleWord('drMehta'), relation: 'doctor', phone: '+910000000003', color: '#2e7a55', demo: true },
+  { id: 'sunita', name: sampleWord('sunitaJi'), relation: 'neighbour', phone: '+910000000004', color: '#7b4a83', demo: true },
 ]
 
 function sampleConsultation(now: number): Consultation {
@@ -88,11 +90,7 @@ function sampleConsultation(now: number): Consultation {
     summary: {
       simple:
         "Amma's blood pressure was a little high (150/92). The doctor added one new BP tablet at night and kept her other medicines the same. Her sugar is under control. She should walk gently every day and eat less salt.",
-      forHer: {
-        en: 'Your blood pressure was a little high. The doctor has added one new tablet, Amlodipine, at night after dinner. Keep taking your other medicines, walk gently every day, and eat less salt.',
-        hi: 'आपका BP थोड़ा high था। डॉक्टर ने रात को खाने के बाद एक नई गोली, Amlodipine, दी है। बाकी दवाइयाँ पहले जैसी लीजिए, रोज़ थोड़ा टहलिए और नमक कम खाइए।',
-        ta: 'உங்கள் BP கொஞ்சம் அதிகமாக இருந்தது. இரவு சாப்பாட்டுக்குப் பிறகு Amlodipine என்ற புதிய மாத்திரையை டாக்டர் கொடுத்திருக்கிறார். மற்ற மருந்துகளை வழக்கம் போல் சாப்பிடுங்கள், தினமும் மெதுவாக நடங்கள், உப்பைக் குறையுங்கள்.',
-      },
+      forHer: sampleWord('visitForHer'),
       medicines: [
         {
           name: 'Amlodipine 5 mg',
@@ -202,8 +200,8 @@ export function createSampleState(now: Date): AppState {
     version: 1,
     profile: {
       elder: {
-        name: { en: 'Kamala', hi: 'कमला', ta: 'கமலா' },
-        addressAs: { en: 'Kamala ji', hi: 'कमला जी', ta: 'கமலா அம்மா' },
+        name: sampleWord('kamala'),
+        addressAs: sampleWord('kamalaJi'),
         city: 'Jaipur',
         familyCallsHer: 'Amma',
       },

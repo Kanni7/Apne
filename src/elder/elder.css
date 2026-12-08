@@ -890,6 +890,18 @@
   font-size: 15px;
   color: var(--ink-2);
 }
+.lang-more {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 2px 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+.lang-more svg {
+  flex: none;
+  margin-top: 3px;
+}
 .size-pick {
   display: grid;
   grid-template-columns: 1fr 1fr;

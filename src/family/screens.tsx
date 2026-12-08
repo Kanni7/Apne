@@ -605,7 +605,7 @@ export function VisitDetail({ state, consultation: c, back }: { state: AppState;
         </button>
       )}
       {showTranscript && c.transcript.length > 0 && (
-        <ol className="f-transcript" lang={scriptLang(c.transcript.map((x) => x.text))}>
+        <ol className="f-transcript" lang={scriptLang(c.transcript.map((x) => x.text), state.settings.elderLang)}>
           {c.transcript.map((seg, i) => (
             <li key={i} className={seg.speaker}>
               <span className="f-ts-who">

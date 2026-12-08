@@ -1,5 +1,5 @@
 /* Browser side of /api/stt, /api/chat and /api/tts. The API keys never leave the server. */
-import type { ApiError, ChatRequest, ChatResponse, Lang, SpellResponse, SttEngine, SttResponse, VisitRequest, VisitResponse, VoiceId } from '../../api/_lib/contract'
+import type { ApiError, ChatRequest, ChatResponse, Lang, SpellRequest, SpellResponse, SttEngine, SttResponse, VisitRequest, VisitResponse, VoiceId } from '../../api/_lib/contract'
 
 export class ApiFailure extends Error {
   kind: ApiError['kind'] | 'network'
@@ -50,6 +50,6 @@ export async function speak(text: string, lang: Lang, voice: VoiceId, pace?: num
   return (await post('/api/tts', JSON.stringify({ text, lang, voice, pace }), { 'content-type': 'application/json' })).arrayBuffer()
 }
 
-export async function spell(lang: 'hi' | 'ta', words: string[], timeoutMs: number): Promise<SpellResponse> {
+export async function spell(lang: SpellRequest['lang'], words: string[], timeoutMs: number): Promise<SpellResponse> {
   return (await post('/api/spell', JSON.stringify({ lang, words }), { 'content-type': 'application/json' }, timeoutMs)).json()
 }
