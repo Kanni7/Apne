@@ -5,6 +5,9 @@ import { ClipFunctionsButton, ClipFunctionsList } from './ClipFunctions'
 import { CLIP_CUES, playClipClick, playClipCue, type ClipCue } from './sounds'
 import './clip.css'
 
+/** The words printed on the clip's keys, used for the on-screen keys too. */
+const KEY_NAMES: Record<ClipButton, string> = { talk: 'Talk', help: 'SOS', yes: 'Confirm' }
+
 interface Props {
   light?: ClipLight
   lowBattery?: boolean
@@ -45,7 +48,7 @@ export default function ClipModel({ light = 'idle', lowBattery = false, disabled
     return () => { abort.abort(); el.removeEventListener('webglcontextlost', lost); renderer.current?.dispose(); renderer.current = null }
   }, [])
   return <div className="clip-model">
-    {failed && <img className="clip-poster" src={import.meta.env.BASE_URL+'clip/front.png'} alt="APNE waist clip with green Talk circle, red Help triangle and blue Yes pill"/>}
+    {failed && <img className="clip-poster" src={import.meta.env.BASE_URL+'clip/front.png'} alt="APNE waist clip with a green Talk circle, a red SOS triangle and a blue Confirm pill"/>}
     <canvas ref={canvas} hidden={failed} aria-label="APNE clip, drag to rotate" onPointerDown={e => {
       if (!e.isPrimary || e.button !== 0) return
       e.currentTarget.setPointerCapture(e.pointerId)
@@ -90,7 +93,7 @@ export default function ClipModel({ light = 'idle', lowBattery = false, disabled
               <path d="M 56 7.5 L 96.4 53.25 Q 101 58.5 94 58.5 L 10 58.5 Q 3 58.5 7.6 53.25 L 48 7.5 Q 52 3 56 7.5 Z" />
             </svg>
           )}
-          <span>{b[0].toUpperCase()+b.slice(1)}</span>
+          <span>{KEY_NAMES[b]}</span>
         </button>
       ))}
     </div> : !failed && <>

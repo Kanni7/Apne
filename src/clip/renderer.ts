@@ -13,13 +13,24 @@ const colours: Record<string, number> = {
 }
 
 // Each key is a spring. Pressing drives it down quickly until it bottoms out on the dome switch (a hard stop, so it
-// feels like a click); letting go springs it back with a slight rebound. At 1.4 mm of travel each key settles just
-// below the rim of its gold setting, like a real tactile key.
-const TRAVEL = .0014
-const keys: Record<string, ClipButton> = { button_talk: 'talk', button_help: 'help', button_yes: 'yes' }
+// feels like a click); letting go springs it back with a slight rebound. SOS and Confirm travel 1.4 mm and settle
+// just below the rim of their gold settings. Talk's dished face is only 0.8 mm above the body at its centre, so it
+// travels 0.7 mm; it already sits deep inside its raised setting.
+const TRAVEL: Record<ClipButton, number> = { talk: .0007, help: .0014, yes: .0014 }
+// The light ring (halo) sits under the Talk key's dished face, so it travels with the key or would show through.
+const keys: Record<string, ClipButton> = { button_talk: 'talk', halo: 'talk', button_help: 'help', button_yes: 'yes' }
 const DOWN = { stiffness: 2600, damping: .92 }
 const UP = { stiffness: 560, damping: .5 }
 const MIN_HOLD_MS = 85
+// What is printed on each key, sized in millimetres on the key's face. y is where the word sits, from the top of
+// the key (0) to its bottom (1): the triangle's word sits low, in its wide part.
+const LABELS: Record<string, { text: string; size: number; y: number }> = {
+  button_talk: { text: 'Talk', size: 5.4, y: .5 },
+  button_help: { text: 'SOS', size: 4.4, y: .66 },
+  button_yes: { text: 'Confirm', size: 3.5, y: .5 },
+}
+const LABEL_FONT = '"Atkinson Hyperlegible Next Variable", system-ui, sans-serif'
+
 interface Spring { x: number; v: number; target: number; downAt: number; release?: number }
 
 interface Accessor { bufferView: number; count: number; byteOffset?: number; min?: number[]; max?: number[] }
@@ -52,8 +63,9 @@ export function createClipRenderer(canvas: HTMLCanvasElement, file: ArrayBuffer)
     uniform vec2 angles, fit;
     uniform float sink, squeeze;
     uniform vec2 pivot;
-    out vec3 surface;
+    out vec3 surface, local;
     void main() {
+      local = position;
       // A key going down also shrinks a touch about its own centre, so the press reads even seen head-on.
       vec3 p = vec3(pivot + (position.xy - pivot)*squeeze, position.z) - vec3(0., .003, .003 + sink);
       vec2 c = cos(angles), s = sin(angles);
@@ -63,16 +75,26 @@ export function createClipRenderer(canvas: HTMLCanvasElement, file: ArrayBuffer)
     }`)
   shader(gl.FRAGMENT_SHADER, `
     precision highp float;
-    in vec3 surface;
+    in vec3 surface, local;
     uniform vec3 colour;
-    uniform bool picking;
-    uniform float shade;
+    uniform bool picking, labelled;
+    uniform float shade, labelTop;
+    uniform vec4 labelBox;
+    uniform sampler2D label;
     out vec4 pixel;
     void main() {
       vec3 n = normalize(cross(dFdx(surface), dFdy(surface)));
+      vec3 base = colour;
+      // The word is printed on the key's top face only, which faces forward even where it is dished (Talk), not
+      // down its steep sides; and it moves with the key.
+      vec3 m = normalize(cross(dFdx(local), dFdy(local)));
+      if (labelled && !picking && local.z > labelTop && abs(m.z) > .8) {
+        vec4 ink = texture(label, (local.xy - labelBox.xy) / labelBox.zw);
+        base = mix(base, ink.rgb, ink.a);
+      }
       float diffuse = max(dot(n, normalize(vec3(-.4,.65,1.))), 0.);
       float shine = pow(max(dot(n, normalize(vec3(-.25,.35,1.))), 0.), 30.);
-      pixel = vec4(picking ? colour : (colour*(.62+.44*diffuse)+.12*shine)*shade, 1.);
+      pixel = vec4(picking ? colour : (base*(.62+.44*diffuse)+.12*shine)*shade, 1.);
     }`)
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Clip shader failed')
@@ -80,6 +102,8 @@ export function createClipRenderer(canvas: HTMLCanvasElement, file: ArrayBuffer)
   const uniform = (name: string) => gl.getUniformLocation(program, name)
   const angles = uniform('angles'), fit = uniform('fit'), tint = uniform('colour'), picking = uniform('picking')
   const sink = uniform('sink'), shade = uniform('shade'), squeeze = uniform('squeeze'), pivot = uniform('pivot')
+  const labelled = uniform('labelled'), labelTop = uniform('labelTop'), labelBox = uniform('labelBox')
+  gl.uniform1i(uniform('label'), 0)
   const parts = model.nodes.map(node => {
     const prim = model.meshes[node.mesh].primitives[0]
     const pos = model.accessors[prim.attributes.POSITION], idx = model.accessors[prim.indices]
@@ -92,9 +116,40 @@ export function createClipRenderer(canvas: HTMLCanvasElement, file: ArrayBuffer)
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices)
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(file, offset(idx), idx.count), gl.STATIC_DRAW)
-    const centre = pos.min && pos.max ? [(pos.min[0]+pos.max[0])/2, (pos.min[1]+pos.max[1])/2] : [0, 0]
-    return { name: node.name, count: idx.count, vao, vertices, indices, centre }
+    const min = pos.min ?? [0, 0, 0], max = pos.max ?? [0, 0, 0]
+    const centre = [(min[0]+max[0])/2, (min[1]+max[1])/2]
+    return { name: node.name, count: idx.count, vao, vertices, indices, centre, min, max, label: null as WebGLTexture | null }
   })
+  // Each label is drawn once into a texture the shape of its key, so the word is never stretched.
+  function printLabels() {
+    for (const part of parts) {
+      const spec = LABELS[part.name]
+      if (!spec) continue
+      const w = part.max[0] - part.min[0], h = part.max[1] - part.min[1]
+      const px = 640 / Math.max(w, h)
+      const art = document.createElement('canvas')
+      art.width = Math.round(w * px); art.height = Math.round(h * px)
+      const c = art.getContext('2d')!
+      c.font = `800 ${spec.size / 1000 * px}px ${LABEL_FONT}`
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.fillStyle = '#fbf6ec'
+      c.fillText(spec.text, art.width / 2, art.height * spec.y)
+      part.label ??= gl!.createTexture()
+      gl!.bindTexture(gl!.TEXTURE_2D, part.label)
+      gl!.pixelStorei(gl!.UNPACK_FLIP_Y_WEBGL, true)
+      gl!.pixelStorei(gl!.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, art)
+      gl!.generateMipmap(gl!.TEXTURE_2D)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR_MIPMAP_LINEAR)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE)
+    }
+  }
+  let disposed = false
+  printLabels()
+  // Print again once the app's font has arrived, in case the first print used a fallback.
+  void document.fonts?.load(`800 40px ${LABEL_FONT}`).then(() => { if (!disposed) { printLabels(); draw() } }).catch(() => {})
   gl.enable(gl.DEPTH_TEST)
   gl.disable(gl.DITHER)
   let yaw = -.25, pitch = .09
@@ -158,9 +213,16 @@ export function createClipRenderer(canvas: HTMLCanvasElement, file: ArrayBuffer)
     const scale = Math.min(19.2, 26 * w / h)
     gl!.uniform2f(fit, scale*h/w, scale)
     gl!.uniform1i(picking, Number(select))
-    parts.forEach(({name, count, vao, centre}, i) => {
+    parts.forEach(({name, count, vao, centre, max, min, label}, i) => {
+      gl!.uniform1i(labelled, Number(!!label))
+      if (label) {
+        gl!.activeTexture(gl!.TEXTURE0)
+        gl!.bindTexture(gl!.TEXTURE_2D, label)
+        gl!.uniform4f(labelBox, min[0], min[1], max[0] - min[0], max[1] - min[1])
+        gl!.uniform1f(labelTop, min[2] + .0012)
+      }
       const depth = keys[name] ? springs[keys[name]].x : 0
-      gl!.uniform1f(sink, depth * TRAVEL)
+      gl!.uniform1f(sink, keys[name] ? depth * TRAVEL[keys[name]] : 0)
       gl!.uniform1f(squeeze, 1 - .03 * depth)
       gl!.uniform2f(pivot, centre[0], centre[1])
       // The key drops into the shadow of its well as it goes down.
@@ -194,10 +256,11 @@ export function createClipRenderer(canvas: HTMLCanvasElement, file: ArrayBuffer)
       return buttons[parts[pixel[2]-1]?.name]
     },
     dispose() {
+      disposed = true
       cancelAnimationFrame(frame)
       for (const s of Object.values(springs)) clearTimeout(s.release)
       observer.disconnect()
-      for (const p of parts) { gl.deleteVertexArray(p.vao); gl.deleteBuffer(p.vertices); gl.deleteBuffer(p.indices) }
+      for (const p of parts) { gl.deleteVertexArray(p.vao); gl.deleteBuffer(p.vertices); gl.deleteBuffer(p.indices); gl.deleteTexture(p.label) }
       gl.deleteProgram(program)
     },
   }
