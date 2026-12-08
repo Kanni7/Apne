@@ -3,9 +3,9 @@
 A voice companion for parents in India who live alone, and peace of mind for their children who live in another city.
 
 - **Parent's app:** Aashna, an animated companion who speaks all 22 languages of India's Eighth Schedule and English (7 on the free plan), plus four big buttons (Medicines, Call family, Doctor visit, Games) and a Help button that is always on screen.
-- **Family app:** one sentence that answers "is Amma okay?", followed by medicines, the wristband, doctor-visit summaries and alerts.
+- **Family app:** one sentence that answers "is Amma okay?", followed by medicines, her clip and watch readings, doctor-visit summaries and alerts.
 
-It is a website that behaves like a phone app. On a laptop it opens the **demo stage**: both phones side by side, live, with a panel that stands in for the wristband. On a phone it opens one app full screen.
+It is a website that behaves like a phone app. On a laptop it opens the **demo stage**: both phones side by side, live, with a panel that stands in for the APNE Clip (a 3D model with pressable keys: Help, Talk, Yes). On a phone it opens one app full screen.
 
 ## Run it
 
@@ -28,7 +28,7 @@ URL options:
 
 | URL | Shows |
 |---|---|
-| `/` on a laptop | Demo stage: both phones + wristband panel |
+| `/` on a laptop | Demo stage: both phones + APNE Clip panel |
 | `/` on a phone | "Who uses this phone?" once, then that app full screen |
 | `/?view=elder` | Only the parent's app (framed on a laptop) |
 | `/?view=family` | Only the family app (framed on a laptop) |
@@ -52,12 +52,12 @@ Or from this folder: `npx vercel` (preview) and `npx vercel --prod`.
 | Parent app in 22 Indian languages and English (7 on Free, all on Premium) | Real; the 20 newest are machine-translated (see Languages) |
 | Medicine schedule, "I took it", family sees it at once | Real (across phones with two-phone sync, see below) |
 | Medicine reminders: at each dose time a full-screen reminder in big text, a chime, Aashna saying the medicine, dose and meal timing (again every 4 minutes, 3 times), "I took it" or "Remind me in 10 minutes"; after an hour it counts as missed and the family app says so | Real while the app is open on her phone (a web page cannot ring when closed: that needs push notifications). For demos: **Ring it now** on the stage panel |
-| Wristband notices: low blood oxygen (below 92%), an uneven heart rhythm, or unsteady walking. Her phone tells her calmly what to do ("sit down and rest…") with "I'm okay" / "Call Priya"; the family app shows an amber notice with her answer and advice, and Seen. The same notice is not raised again for 6 hours. Not an emergency alarm (Help and falls are) | Rules real; readings simulated. For demos: **Low oxygen / Uneven beat / Unsteady** on the stage panel |
+| Health notices: low blood oxygen (below 92%) or an uneven heart rhythm (from her watch), or unsteady walking (from the clip). Her phone tells her calmly what to do ("sit down and rest…") with "I'm okay" / "Call Priya"; the family app shows an amber notice with her answer and advice, and Seen. The same notice is not raised again for 6 hours. Not an emergency alarm (Help and falls are) | Rules real; readings simulated. For demos: **Low oxygen / Uneven beat / Unsteady** on the stage panel |
 | Help button: 5-second cancel, then the family is alerted and can respond | Real (same as above) |
 | Fall check: Aashna asks "are you okay?", 30 s, then the family is alerted | Real flow, **simulated fall** |
 | Sharing controls: the parent decides what the family sees | Real |
 | Doctor Mode: "Doctor mode on" (or Start), Aashna tells the doctor it is recorded, records the visit and writes it down as it goes, "Doctor mode off" (or Stop), then notes for the family in English and for her in her language, read aloud | Real (see below). The first visit in the list is sample data |
-| Wristband: heart rate, steps, battery, falls, plus what an Apple Watch shows (blood oxygen, resting heart rate, HRV, heart rhythm, walking steadiness, breathing and wrist temperature in sleep, surrounding sound, Move/Exercise/Stand, distance, last night's sleep) | **Simulated** (`src/wearable/simulator.ts`, `src/wearable/metrics.ts`); shown in the family app under Health, and Aashna can answer "how did I sleep?" |
+| APNE Clip, worn at the waist: steps, falls, walking steadiness, surrounding sound, battery. Her own watch, paired with APNE (the clip has no heart sensor): heart rate, blood oxygen, resting heart rate, HRV, heart rhythm, breathing and wrist temperature in sleep, Move/Exercise/Stand, distance, last night's sleep. The family app says which device noticed what | **Simulated** (`src/wearable/simulator.ts`, `src/wearable/metrics.ts`); shown in the family app under Health, and Aashna can answer "how did I sleep?" |
 | Talking to Aashna: tap, speak, she answers aloud with captions | Real (services below) |
 | Free (default): Chrome's own speech recognition (live captions) + the phone's own voice; Groq Whisper listens when the browser cannot | Real, costs nothing |
 | Premium: always Sarvam, for listening and for the voice; each of the 7 pictures has its own (Aashna Roopa, Shruti Ishita, Hermina Ritu, Ana Shalini, Noor Suman, Beta Shubh, Karan Ratan) | Real, paid per use |
@@ -69,7 +69,7 @@ Or from this folder: `npx vercel` (preview) and `npx vercel --prod`.
 ## Two phones (sync)
 
 With Firebase set up, the parent's phone and the family's phones share one state, live: medicines taken, Help and
-fall alerts (and who is handling them), doctor-visit notes and recordings, wristband readings (every 15 s), settings.
+fall alerts (and who is handling them), doctor-visit notes and recordings, clip and watch readings (every 15 s), settings.
 Without it, everything works on one device as before.
 
 1. [Firebase console](https://console.firebase.google.com) → **Add project** (Analytics not needed). Free Spark plan.
@@ -232,13 +232,13 @@ src/
   i18n/         every word the parent sees, one file per language (lang/<code>.ts)
   shared/       Aashna (canvas companion), hooks, small UI bits
   elder/        parent's app: home, screens, Help / fall / call overlays, Doctor Mode screen,
-                medicine reminders (alarm.ts, DoseAlarm.tsx), wristband notices (HealthNotice.tsx)
-  family/       child's app: Today (with Health and wristband notices), Visits, Alerts, Settings
+                medicine reminders (alarm.ts, DoseAlarm.tsx), health notices (HealthNotice.tsx)
+  family/       child's app: Today (with Health and health notices), Visits, Alerts, Settings
   doctor/       Doctor Mode: recording, cutting at pauses, transcription queue, "doctor mode off", notes
   sync/         two-phone sync over Firebase: family codes, sending only what changed, shared recordings
   wearable/     WearableSource contract + simulator (the real band will implement the same contract),
                 Apple Watch-style readings (metrics.ts), when readings need attention (health.ts)
-  stage/        laptop demo stage, phone frame, wristband panel
+  stage/        laptop demo stage, phone frame, APNE Clip panel
 ```
 
 ## Build plan
@@ -247,7 +247,7 @@ src/
 2. ✅ Voice loop: mic → Sarvam speech-to-text → Groq → Sarvam Bulbul voice, with captions and actions
 3. ✅ Doctor Mode: records the visit, writes it down as it goes, notes for the family and for her, recording shared
 4. ✅ Family sync across devices (Firebase) and pairing with a 6-digit code
-5. Safety: ✅ spoken fall check, ✅ medicine reminders that ring, ✅ wristband notices (oxygen, rhythm, steadiness);
+5. Safety: ✅ spoken fall check, ✅ medicine reminders that ring, ✅ health notices (oxygen, rhythm, steadiness);
    still to do: daily check-in, push notifications so reminders ring with the app closed, real phone calls
 6. Hearing check, and a voice adjusted to the result
 7. Games: sayings, market maths, family photos

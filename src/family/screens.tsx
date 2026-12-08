@@ -100,7 +100,7 @@ function HealthSection({ state, her }: { state: AppState; her: string }) {
   const m = state.wearable.metrics
   return (
     <>
-      <h2 className="f-section">Health · Simulated watch data</h2>
+      <h2 className="f-section">Health · Simulated clip + watch data</h2>
       <div className="f-stack">
         <section className="f-card">
           <h3 className="f-card-label">
@@ -142,6 +142,7 @@ function HealthSection({ state, her }: { state: AppState; her: string }) {
               </div>
             ))}
           </dl>
+          <p className="f-card-foot">Walking steadiness and sound come from the clip at her waist; the rest from her own watch, paired with APNE.</p>
         </section>
       </div>
     </>
@@ -241,7 +242,7 @@ export function TodayScreen({ state, now, openVisit, onConnect }: P & { openVisi
       ...wb.notices.map((n) => `${noticeLabel(n.kind, n.value)} at ${timeLabel(n.at)}`),
       ...wb.missed.map((d) => `${d.med.name} (${clockLabel(d.slot.time, 'en')}) not taken yet`),
     ]
-    if (wb.wristbandOff) bits.push('wristband is not connected')
+    if (wb.wristbandOff) bits.push('clip is not connected')
     detail = bits.join(' · ')
   } else {
     title = `${her} is doing well today`
@@ -296,7 +297,7 @@ export function TodayScreen({ state, now, openVisit, onConnect }: P & { openVisi
 
         <section className="f-card">
           <h3 className="f-card-label">
-            <HeartPulse size={16} aria-hidden="true" /> Simulated watch data
+            <HeartPulse size={16} aria-hidden="true" /> Simulated clip + watch data
           </h3>
           {state.sharing.wristband ? (
             w.connected ? (
@@ -319,7 +320,7 @@ export function TodayScreen({ state, now, openVisit, onConnect }: P & { openVisi
               <p className="f-muted">Not connected · last seen {ago(w.lastSync, now.getTime())}</p>
             )
           ) : (
-            <Private what="wristband data" her={her} />
+            <Private what="clip and watch data" her={her} />
           )}
         </section>
       </div>
@@ -663,7 +664,7 @@ export function FamilySettings({ state, onSwitchToElder }: { state: AppState; on
     ['Emergency alerts', true],
     ['Medicines', s.medicines],
     ['Doctor visits', s.doctorVisits],
-    ['Wristband health', s.wristband],
+    ['Health from the clip and watch', s.wristband],
     ['Chats with Aashna', s.chats],
   ]
   return (

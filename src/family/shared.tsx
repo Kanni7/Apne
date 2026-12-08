@@ -8,7 +8,7 @@ import {
   PillBottle,
   LockKeyhole,
   Stethoscope,
-  Watch,
+  Bluetooth,
   BluetoothOff,
   HeartPulse,
 } from 'lucide-react'
@@ -16,7 +16,12 @@ import type { ComponentType } from 'react'
 import { timeOfTs, clockLabel } from '../state/time'
 import type { ActivityEvent, AppState, HealthNoticeKind } from '../state/types'
 
-/** What a wristband notice is, for the family, in a few words. */
+/** Which device noticed it: walking steadiness comes from the clip at her waist, heart and oxygen from her own watch. */
+export function noticeSource(kind: HealthNoticeKind): string {
+  return kind === 'steadiness_low' ? 'Clip' : 'Her watch'
+}
+
+/** What a health notice is, for the family, in a few words. */
 export function noticeLabel(kind: HealthNoticeKind, value: string): string {
   if (kind === 'spo2_low') return `Low blood oxygen (${value})`
   if (kind === 'rhythm_irregular') return 'Irregular heart rhythm'
@@ -50,11 +55,11 @@ export function eventView(e: ActivityEvent, state: AppState): { icon: Icon; text
     case 'consultation':
       return { icon: Stethoscope, text: `Doctor visit recorded · ${e.doctor}`, tone: 'info' }
     case 'wristband':
-      return { icon: e.connected ? Watch : BluetoothOff, text: e.connected ? 'Wristband connected' : 'Wristband disconnected', tone: e.connected ? 'info' : 'warn' }
+      return { icon: e.connected ? Bluetooth : BluetoothOff, text: e.connected ? 'Clip connected' : 'Clip disconnected', tone: e.connected ? 'info' : 'warn' }
     case 'reminder_added':
       return { icon: PillBottle, text: `New reminder added: ${e.medName}`, tone: 'info' }
     case 'health':
-      return { icon: HeartPulse, text: `Wristband: ${noticeLabel(e.notice, e.value)}`, tone: 'warn' }
+      return { icon: HeartPulse, text: `${noticeSource(e.notice)}: ${noticeLabel(e.notice, e.value)}`, tone: 'warn' }
   }
 }
 

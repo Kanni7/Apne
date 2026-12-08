@@ -57,7 +57,7 @@ const specs: Record<ClipCue, Omit<ClipCueSpec, 'id'>> = {
     notes: [[520, 0, .06, 660], [740, .08, .09]],
   },
   confirm: {
-    label: 'Yes / Confirmed',
+    label: 'Yes pressed',
     description: 'Crisp positive double-beep (triangle)',
     wave: 'triangle',
     gain: 0.11,
@@ -71,7 +71,7 @@ const specs: Record<ClipCue, Omit<ClipCueSpec, 'id'>> = {
     notes: [[740, 0, .11], [520, .14, .11], [740, .28, .11], [520, .42, .15]],
   },
   sos: {
-    label: 'SOS alert sent',
+    label: 'Help alert sent',
     description: 'Rapid emergency piezo beacon (square)',
     wave: 'square',
     gain: 0.065,

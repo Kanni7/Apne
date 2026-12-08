@@ -5,7 +5,7 @@ import { openAlert } from '../state/selectors'
 import { actions, useAppState } from '../state/store'
 import { AlertsScreen, FamilySettings, TodayScreen, VisitDetail, VisitsScreen } from './screens'
 import { openNotices } from '../wearable/health'
-import { noticeAdvice, noticeLabel, timeLabel } from './shared'
+import { noticeAdvice, noticeLabel, noticeSource, timeLabel } from './shared'
 import './family.css'
 
 type Tab = 'today' | 'visits' | 'alerts' | 'settings'
@@ -95,7 +95,7 @@ export function FamilyApp({ onSwitchToElder }: { onSwitchToElder?: () => void })
             <div>
               <p className="f-alert-h">{noticeLabel(notice.kind, notice.value)}</p>
               <p className="f-alert-s">
-                {timeLabel(notice.at)} ·{' '}
+                {noticeSource(notice.kind)} · {timeLabel(notice.at)} ·{' '}
                 {notice.her === 'ok' ? `${her} said she is okay` : notice.her === 'call' ? `${her} asked to talk to you` : `No answer from ${her} yet`}
               </p>
               <p className="f-notice-advice">{noticeAdvice(notice.kind, her)}</p>

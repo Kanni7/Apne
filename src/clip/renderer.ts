@@ -13,7 +13,7 @@ const colours: Record<string, number> = {
 }
 
 // Each key is a spring. Pressing drives it down quickly until it bottoms out on the dome switch (a hard stop, so it
-// feels like a click); letting go springs it back with a slight rebound. SOS and Confirm travel 1.4 mm and settle
+// feels like a click); letting go springs it back with a slight rebound. Help and Yes travel 1.4 mm and settle
 // just below the rim of their gold settings. Talk's dished face is only 0.8 mm above the body at its centre, so it
 // travels 0.7 mm; it already sits deep inside its raised setting.
 const TRAVEL: Record<ClipButton, number> = { talk: .0007, help: .0014, yes: .0014 }
@@ -22,12 +22,13 @@ const keys: Record<string, ClipButton> = { button_talk: 'talk', halo: 'talk', bu
 const DOWN = { stiffness: 2600, damping: .92 }
 const UP = { stiffness: 560, damping: .5 }
 const MIN_HOLD_MS = 85
-// What is printed on each key, sized in millimetres on the key's face. y is where the word sits, from the top of
+// What is printed on each key (Help, Talk, Yes: the names on the deck's clip slide, never "SOS"), sized in
+// millimetres on the key's face. y is where the word sits, from the top of
 // the key (0) to its bottom (1): the triangle's word sits low, in its wide part.
 const LABELS: Record<string, { text: string; size: number; y: number }> = {
   button_talk: { text: 'Talk', size: 5.4, y: .5 },
-  button_help: { text: 'SOS', size: 4.4, y: .66 },
-  button_yes: { text: 'Confirm', size: 3.5, y: .5 },
+  button_help: { text: 'Help', size: 4.2, y: .66 },
+  button_yes: { text: 'Yes', size: 5, y: .5 },
 }
 const LABEL_FONT = '"Atkinson Hyperlegible Next Variable", system-ui, sans-serif'
 

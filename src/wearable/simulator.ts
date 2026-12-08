@@ -1,6 +1,6 @@
 /* A pretend wristband: a heart rate that wanders around a resting value, steps during the day, a slowly draining
    battery, blood oxygen and the sound around her now and then, the day's activity from the steps, and a "fall" that
-   the demo panel can trigger. Labelled "Wristband simulator" on the presenter's panel. Overnight readings (sleep,
+   the demo panel can trigger. Shown as the APNE Clip ("Simulated clip data") on the presenter's panel. Overnight readings (sleep,
    HRV, resting heart rate…) come once a day from metrics.ts. */
 import { actions, getState } from '../state/store'
 import { activityFromSteps } from './metrics'

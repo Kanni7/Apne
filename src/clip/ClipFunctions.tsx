@@ -10,15 +10,15 @@ const BUTTON_FUNCTIONS = [
   },
   {
     id: 'help',
-    name: 'SOS (Red · Bottom-left triangle)',
-    summary: 'Starts a 5-second SOS countdown, then alerts family.',
+    name: 'Help (Red · Bottom-left triangle)',
+    summary: 'Starts a 5-second Help countdown, then alerts family.',
     cases: 'Works anytime the clip is connected, unless an alert, countdown, or fall check is already active.',
   },
   {
     id: 'yes',
-    name: 'Confirm (Blue · Bottom-right pill)',
-    summary: 'Single confirmation and cancel button.',
-    cases: 'Cancels SOS within 5s · Confirms "I\'m okay" on a fall check · Marks medicine taken on a ringing reminder.',
+    name: 'Yes (Blue · Bottom-right pill)',
+    summary: 'One button to say yes, or to cancel.',
+    cases: 'Cancels Help within 5 s · Confirms "I\'m okay" on a fall check · Marks medicine taken on a ringing reminder.',
   },
 ] as const
 

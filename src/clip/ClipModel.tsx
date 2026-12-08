@@ -6,7 +6,7 @@ import { CLIP_CUES, playClipClick, playClipCue, type ClipCue } from './sounds'
 import './clip.css'
 
 /** The words printed on the clip's keys, used for the on-screen keys too. */
-const KEY_NAMES: Record<ClipButton, string> = { talk: 'Talk', help: 'SOS', yes: 'Confirm' }
+const KEY_NAMES: Record<ClipButton, string> = { talk: 'Talk', help: 'Help', yes: 'Yes' }
 
 interface Props {
   light?: ClipLight
@@ -48,7 +48,7 @@ export default function ClipModel({ light = 'idle', lowBattery = false, disabled
     return () => { abort.abort(); el.removeEventListener('webglcontextlost', lost); renderer.current?.dispose(); renderer.current = null }
   }, [])
   return <div className="clip-model">
-    {failed && <img className="clip-poster" src={import.meta.env.BASE_URL+'clip/front.png'} alt="APNE waist clip with a green Talk circle, a red SOS triangle and a blue Confirm pill"/>}
+    {failed && <img className="clip-poster" src={import.meta.env.BASE_URL+'clip/front.png'} alt="APNE waist clip with a green Talk circle, a red Help triangle and a blue Yes pill"/>}
     <canvas ref={canvas} hidden={failed} aria-label="APNE clip, drag to rotate" onPointerDown={e => {
       if (!e.isPrimary || e.button !== 0) return
       e.currentTarget.setPointerCapture(e.pointerId)

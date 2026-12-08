@@ -1,4 +1,4 @@
-import { Phone, Pill, Puzzle, Settings, Siren, Stethoscope, Watch } from 'lucide-react'
+import { Bluetooth, BluetoothOff, Phone, Pill, Puzzle, Settings, Siren, Stethoscope } from 'lucide-react'
 import type { RefObject } from 'react'
 import { LANGUAGES } from '../../api/_lib/languages'
 import { LANG_NAMES, loc, type T } from '../i18n'
@@ -71,7 +71,7 @@ export function Home({ state, t, lang, now, go, onSos, talk, level, onTalk, hand
           <div className="home-meta">
             <span className="home-date">{longDate(now, lang)}</span>
             <span className={`band-chip${band ? '' : ' off'}`}>
-              <Watch size={16} strokeWidth={2.4} aria-hidden="true" />
+              {band ? <Bluetooth size={16} strokeWidth={2.4} aria-hidden="true" /> : <BluetoothOff size={16} strokeWidth={2.4} aria-hidden="true" />}
               {band ? t('bandOn') : t('bandOff')}
             </span>
           </div>

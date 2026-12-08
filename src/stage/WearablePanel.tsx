@@ -16,7 +16,7 @@ import { simulator } from '../wearable/simulator'
 
 const ClipModel = lazy(() => import('../clip/ClipModel'))
 
-/** The presenter's controls beside the phones: free or premium, the parent's language, hands-free, and the wristband. */
+/** The presenter's controls beside the phones: free or premium, the parent's language, hands-free, and the APNE Clip. */
 export function WearablePanel() {
   const state = useAppState()
   const [showFunctions, setShowFunctions] = useState(false)
@@ -105,8 +105,8 @@ export function WearablePanel() {
       </section>
 
       <section className="panel-card">
-        <h2>Simulated watch data</h2>
-        <p className="panel-note band-trouble-h">Trigger a watch reading</p>
+        <h2>Simulated clip + watch data</h2>
+        <p className="panel-note band-trouble-h">Trigger a reading: oxygen and beat from her watch, steadiness from the clip</p>
         <div className="band-trouble">
           <button type="button" className="panel-btn" onClick={() => simulator.reportTrouble('spo2_low')} disabled={!w.connected || busy}>
             Low oxygen
